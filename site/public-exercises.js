@@ -2,7 +2,7 @@
   const list=document.getElementById('dailyExerciseList');if(!list)return;
   const $=id=>document.getElementById(id),status=(id,message)=>{const el=$(id);if(el)el.textContent=message;};
   const config=window.LS_PSYCHOPEDA_CANDIDATE_CONFIG||{};
-  if(!config.supabaseUrl||!config.publishableKey){list.replaceChildren(node('p','note','Les exercices en ligne seront accessibles après l’ouverture officielle des services candidats.'));status('exerciseAuthStatus','Espace candidat en préparation.');status('exerciseQuotaStatus','Les essais gratuits seront activés après validation de la Direction.');return;}
+  if(!config.supabaseUrl||!config.publishableKey){list.textContent='Les exercices en ligne seront accessibles après l’ouverture officielle des services candidats.';status('exerciseAuthStatus','Espace candidat en préparation.');status('exerciseQuotaStatus','Les essais gratuits seront activés après validation de la Direction.');return;}
   const testAllowed=config.environment==='test'&&config.projectRef==='efwkgksgpcwjcjbzwtia';
   const productionAllowed=config.environment==='production'&&config.allowProduction===true&&config.projectRef==='gsjuduwnqnrpaxrekiwc';
   let client=null,accessToken=null,attemptsRemaining=null;
