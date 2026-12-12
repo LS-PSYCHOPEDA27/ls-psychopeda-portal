@@ -1,0 +1,49 @@
+name: Publier la vitrine officielle LS-PSYCHOPEDA sur GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages-official.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages-official
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Préparer la vitrine statique
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt officiel
+        uses: actions/checkout@v4
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+          token: ${{ github.token }}
+      - name: Préparer l’artefact public
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Publier la vitrine officielle
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
