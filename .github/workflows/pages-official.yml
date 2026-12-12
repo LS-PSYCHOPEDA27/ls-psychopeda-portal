@@ -25,11 +25,8 @@ jobs:
     steps:
       - name: Récupérer le dépôt officiel
         uses: actions/checkout@v4
-      - name: Configurer GitHub Pages
+      - name: Vérifier la configuration GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
-          token: ${{ github.token }}
       - name: Préparer l’artefact public
         uses: actions/upload-pages-artifact@v3
         with:
