@@ -44,7 +44,7 @@ jobs:
               -H "Content-Type: application/json" --data '{}')
             test "$status" = "401" || { echo "$fn sans session attendu 401, reçu $status"; cat /tmp/"$fn".json; exit 1; }
           done
-          echo "TEST runtime : CORS valide et session obligatoire sur les deux fonctions. Aucun dossier ni paiement créé."
+          echo "TEST runtime après déploiement : CORS valide et session obligatoire sur les deux fonctions. Aucun dossier ni paiement créé."
       - name: Vérifier les garde-fous métier
         shell: bash
         run: |
