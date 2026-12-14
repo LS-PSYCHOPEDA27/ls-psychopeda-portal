@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const BASE = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\\/$/, "");
+const BASE=Deno.env.get("SUPABASE_URL")??"";
 function readKey(raw: string | undefined): string {
   if (!raw) return "";
   try {
