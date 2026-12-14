@@ -33,19 +33,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Vérifier les huit fonctions du parcours candidat et exercices
+      - name: Vérifier toutes les sources Edge suivies
         run: |
           set -euo pipefail
-          for file in \
-            supabase/functions/candidate-portal-api/index.ts \
-            supabase/functions/public-list-announcements/index.ts \
-            supabase/functions/daily-exercise-list/index.ts \
-            supabase/functions/daily-exercise-quota/index.ts \
-            supabase/functions/daily-exercise-submit/index.ts \
-            supabase/functions/daily-exercise-correction/index.ts \
-            supabase/functions/admin-list-daily-exercises/index.ts \
-            supabase/functions/admin-upsert-daily-exercise/index.ts
-          do
+          for file in supabase/functions/*/index.ts; do
+            echo "Vérification de $file"
             deno check "$file"
           done
       - name: Installer Node.js
