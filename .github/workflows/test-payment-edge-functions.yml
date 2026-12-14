@@ -32,6 +32,7 @@ jobs:
           set -euo pipefail
           DIAG="supabase/functions/submit-diagnostic/index.ts"
           PAY="supabase/functions/submit-manual-payment/index.ts"
+          grep -q 'const SERVICE_KEY = serverKey();' "$DIAG"
           grep -q 'email_confirmed_at' "$DIAG"
           grep -q 'role !== "candidate"' "$DIAG"
           grep -q 'payment_status: "pending"' "$DIAG"
@@ -40,6 +41,8 @@ jobs:
           grep -q 'profile.role!=="candidate"' "$PAY"
           grep -q 'status:"pending"' "$PAY"
           grep -q 'proof_path' "$PAY"
+          grep -q 'proofObjectExists' "$PAY"
+          grep -q 'KEY.startsWith("sb_secret_")' "$PAY"
           grep -q 'diagnostic_requests?id=eq.' "$PAY"
           grep -q 'inscriptions?id=eq.' "$PAY"
           grep -q 'candidate_service_requests?id=eq.' "$PAY"
