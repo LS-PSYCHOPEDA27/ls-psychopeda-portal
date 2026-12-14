@@ -193,7 +193,9 @@ Deno.serve(async (req: Request) => {
 
     const whatsappTask = async () => {
       if (!webhookUrl) return null;
-      return await fetch(webhookUrl, {
+      const webhook = new URL(webhookUrl);
+      if (webhook.protocol !== "https:") throw new Error("WHATSAPP_WEBHOOK_URL_MUST_USE_HTTPS");
+      return await fetch(webhook.toString(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
