@@ -14,6 +14,7 @@ function serverKey(): string {
   if (legacy.length > 20) return legacy;
   throw new Error("SERVER_KEY_UNAVAILABLE");
 }
+const SERVICE_KEY = serverKey();
 const PUBLIC_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const RATE_LIMIT_PEPPER = Deno.env.get("RATE_LIMIT_PEPPER") ?? SERVICE_KEY;
 const ALLOWED_ORIGINS = new Set([
