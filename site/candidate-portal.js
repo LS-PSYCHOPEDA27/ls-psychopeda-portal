@@ -279,7 +279,7 @@ let pendingConfirmationEmail='';
 if(client){
   ['signupName','signupEmail','signupConcours','signupPassword','signupPassword2','signupButton'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
 }else{
-  status('signupStatus','Connexion Supabase TEST non configurée. Le formulaire reste désactivé.', 'error');
+  status('signupStatus','Service d’authentification indisponible : vérifiez la configuration de l’espace candidat.', 'error');
 }
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.addEventListener('click',()=>{
   const field=$(button.dataset.togglePassword);if(!field)return;
