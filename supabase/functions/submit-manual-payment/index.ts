@@ -20,7 +20,7 @@ async function proofObjectExists(userId: string, proofPath: string): Promise<boo
     ?? (projectRef === "gsjuduwnqnrpaxrekiwc" ? "ls-payment-proofs" : "payment-proofs");
   if (!proofPath.startsWith(`${userId}/`)) return false;
   const encodedPath = proofPath.split("/").map(encodeURIComponent).join("/");
-  const response = await fetch(`${BASE.replace(/\\/$/, "")}/storage/v1/object/info/${encodeURIComponent(bucket)}/${encodedPath}`, {
+  const response = await fetch(`${BASE.replace(/\/$/, "")}/storage/v1/object/info/${encodeURIComponent(bucket)}/${encodedPath}`, {
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
   });
   return response.ok;
