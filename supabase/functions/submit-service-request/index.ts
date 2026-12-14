@@ -216,6 +216,7 @@ Deno.serve(async (req: Request) => {
       });
     };
 
+    // The WhatsApp webhook is isolated: its failure must never block the email queue.
     const [emailResult, whatsappResult] = await Promise.allSettled([emailTask(), whatsappTask()]);
     if (emailResult.status === "rejected") {
       console.error("service request saved but email notification failed", emailResult.reason);
