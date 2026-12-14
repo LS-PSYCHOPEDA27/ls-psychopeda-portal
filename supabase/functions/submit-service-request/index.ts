@@ -162,26 +162,71 @@ Deno.serve(async (req: Request) => {
       `Montant attendu : ${checked.service.amount} F CFA`,
       `Message : ${row.details.message || "Aucun"}`
     ].join("\n");
-    const queued = await db("email_notification_outbox", {
-      method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({
-        event_type: "candidate_service_request",
-        source_table: "candidate_service_requests",
-        source_id: records[0].id,
-        recipient_emails: ["lspsychopeda.contact@gmail.com", "agnimeladouaikpajb8@gmail.com"],
-        subject: `[LS-PSYCHOPEDA] ${checked.service.label} — ${row.reference}`,
-        body_text: notificationBody,
-        status: "pending"
-      })
-    });
-    if (!queued.ok) {
-      console.error("service request saved but notification queue failed", await queued.text());
+    const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
+    const webhookUrl = Deno.env.get("WHATSAPP_WEBHOOK_URL")?.trim();
+
+    const emailTask = async () => {
+      const queued = await db("email_notification_outbox", {
+        method: "POST",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({
+          event_type: "candidate_service_request",
+          source_table: "candidate_service_requests",
+          source_id: records[0].id,
+          recipient_emails: ["lspsychopeda.contact@gmail.com", "agnimeladouaikpajb8@gmail.com"],
+          subject: `[LS-PSYCHOPEDA] ${checked.service.label} — ${row.reference}`,
+          body_text: notificationBody,
+          status: "pending"
+        })
+      });
+      if (!queued.ok) {
+        console.error("service request saved but notification queue failed", await queued.text());
+        throw new Error("EMAIL_NOTIFICATION_QUEUE_FAILED");
+      }
+      const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: "{}"
+      });
+      if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
+    };
+
+    const whatsappTask = async () => {
+      if (!webhookUrl) return null;
+      const webhook = new URL(webhookUrl);
+      if (webhook.protocol !== "https:") throw new Error("WHATSAPP_WEBHOOK_URL_MUST_USE_HTTPS");
+      return await fetch(webhook.toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event_type: "candidate_service_request",
+          source_id: records[0].id,
+          reference: row.reference,
+          service_type: row.service_type,
+          service_label: checked.service.label,
+          full_name: row.full_name,
+          email: row.email,
+          ...(row.phone ? { phone: row.phone } : {}),
+          pathway: row.pathway || null,
+          target_exam: row.target_exam || null,
+          amount: checked.service.amount,
+          message: row.details.message || ""
+        }),
+        signal: AbortSignal.timeout(8000)
+      });
+    };
+
+    // The WhatsApp webhook is isolated: its failure must never block the email queue.
+    const [emailResult, whatsappResult] = await Promise.allSettled([emailTask(), whatsappTask()]);
+    if (emailResult.status === "rejected") {
+      console.error("service request saved but email notification failed", emailResult.reason);
       throw new Error("EMAIL_NOTIFICATION_QUEUE_FAILED");
     }
-    const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
-    const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: "{}" });
-    if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
+    if (whatsappResult.status === "rejected") {
+      console.warn("WhatsApp notification failed; email notification was processed", whatsappResult.reason);
+    } else if (whatsappResult.value && !whatsappResult.value.ok) {
+      console.warn("WhatsApp webhook returned non-success; email notification was processed", whatsappResult.value.status);
+    }
     if (row.service_type === "moteur_urgence") {
       try {
         const now = encodeURIComponent(new Date().toISOString());
@@ -200,7 +245,7 @@ Deno.serve(async (req: Request) => {
     try {
       await db("prospect_attribution_events", {
         method: "POST", headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ ...(row.phone ? { phone: row.phone } : {}), email: row.email, ...checked.attribution })
+        body: JSON.stringify({ ...checked.attribution, email: row.email, ...(row.phone ? { phone: row.phone } : {}) })
       });
     } catch { /* attribution is non-blocking */ }
     return response(201, {
