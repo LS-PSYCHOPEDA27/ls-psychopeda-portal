@@ -71,3 +71,8 @@ Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify
 3. Vérifier que la version source correspond à la version active avant tout déploiement.
 4. Conserver les environnements TEST et PRODUCTION séparés.
 5. Ne jamais exporter les valeurs des secrets dans le dépôt ou les journaux.
+
+## Dépendances RPC identifiées
+
+- `public.admin_upsert_announcement` était absente en PRODUCTION alors que la fonction Edge `admin-upsert-announcement` l'appelle. La migration `20261214133430_create_admin_upsert_announcement_rpc.sql` la crée, synchronise les colonnes historiques `content`/`published` avec `body`/`is_published` et journalise les actions `INSERT`/`UPDATE`.
+- La RPC `public.admin_upsert_daily_exercise` est créée par la migration `20261214125700_daily_exercise_public_backend.sql` ; son journal d'audit respecte la contrainte réelle `INSERT`/`UPDATE`.
