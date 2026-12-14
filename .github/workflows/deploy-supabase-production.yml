@@ -1,11 +1,6 @@
 name: Déployer les fonctions Supabase PRODUCTION LS-PSYCHOPEDA
 
 on:
-  push:
-    branches:
-      - "feat/daily-exercise-production-parity"
-    paths:
-      - ".github/workflows/deploy-supabase-production.yml"
   workflow_dispatch:
     inputs:
       operation:
