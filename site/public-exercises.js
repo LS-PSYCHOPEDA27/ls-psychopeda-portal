@@ -27,7 +27,7 @@
   function updateSubmitButtons(){list.querySelectorAll('[data-exercise-submit]').forEach(button=>{button.disabled=!accessToken||attemptsRemaining===null||attemptsRemaining===0;});}
   async function loadExercises(){
     try{
-      const r=await fetch(edge('daily-exercise-list'),{headers:{apikey:config.publishableKey}}),data=await r.json().catch(()=>({}));
+      const requestHeaders={apikey:config.publishableKey};if(accessToken)requestHeaders.Authorization=`Bearer ${accessToken}`;const r=await fetch(edge('daily-exercise-list'),{headers:requestHeaders}),data=await r.json().catch(()=>({}));
       if(!r.ok||!data.ok)throw new Error(data.error||'Exercices indisponibles.');
       list.replaceChildren();
       if(!data.exercises?.length){list.append(node('p','note','Aucun exercice n’a encore été publié pour aujourd’hui.'));return;}
