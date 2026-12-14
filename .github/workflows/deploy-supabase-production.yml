@@ -2,6 +2,15 @@ name: Déployer les fonctions Supabase PRODUCTION LS-PSYCHOPEDA
 
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: "Précontrôle sans déploiement, ou déploiement effectif"
+        required: true
+        type: choice
+        options:
+          - preflight
+          - deploy
+        default: preflight
 
 permissions:
   contents: read
@@ -11,26 +20,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Déployer les Edge Functions officielles
+  preflight:
+    name: Vérifier l'accès au projet PRODUCTION sans rien déployer
     runs-on: ubuntu-latest
     environment: production
     steps:
       - name: Récupérer le dépôt officiel
         uses: actions/checkout@v4
-
       - name: Installer Supabase CLI
         uses: supabase/setup-cli@v1
         with:
           version: latest
-
-      - name: Vérifier la connexion au projet officiel
+      - name: Vérifier le secret et l'accès au projet officiel
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
+          set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Secret SUPABASE_ACCESS_TOKEN absent"; exit 1; }
-          supabase projects list
+          PROJECT_REF="gsjuduwnqnrpaxrekiwc"
+          supabase projects list | tee /tmp/supabase-projects.txt
+          grep -F "$PROJECT_REF" /tmp/supabase-projects.txt >/dev/null || {
+            echo "Le projet Supabase PRODUCTION attendu n'est pas accessible avec ce jeton."
+            exit 1
+          }
+          echo "Précontrôle réussi : accès au projet confirmé. Aucune fonction ni migration n'a été déployée."
 
+  deploy:
+    name: Déployer les Edge Functions officielles
+    if: ${{ inputs.operation == 'deploy' }}
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Récupérer le dépôt officiel
+        uses: actions/checkout@v4
+      - name: Installer Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
       - name: Déployer les fonctions de production
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -40,14 +67,22 @@ jobs:
           for fn in \
             submit-service-request \
             candidate-list-service-requests \
+            candidate-portal-api \
             admin-list-service-requests \
             admin-update-service-request \
-            dispatch-email-notifications
+            dispatch-email-notifications \
+            public-list-announcements \
+            daily-exercise-list \
+            daily-exercise-quota \
+            daily-exercise-submit \
+            daily-exercise-correction \
+            admin-list-daily-exercises \
+            admin-upsert-daily-exercise
           do
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+            # Keep the production gateway setting: each function enforces its own access rules.
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
-
       - name: Résumé
         run: |
-          echo "Les cinq Edge Functions ont été envoyées au projet Supabase PRODUCTION."
+          echo "Les treize Edge Functions ont été envoyées au projet Supabase PRODUCTION."
           echo "Les secrets runtime (SUPABASE_SECRET_KEYS, RESEND_API_KEY, RESEND_FROM_EMAIL) doivent être configurés séparément dans Supabase."

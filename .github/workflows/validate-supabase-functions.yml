@@ -1,0 +1,67 @@
+name: Vérifier les fonctions Supabase du portail
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - "site/public-exercises.js"
+      - ".github/workflows/validate-supabase-functions.yml"
+      - ".github/workflows/deploy-supabase-production.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - "site/public-exercises.js"
+      - ".github/workflows/validate-supabase-functions.yml"
+      - ".github/workflows/deploy-supabase-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Vérifier le code Edge et les migrations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier les huit fonctions du parcours candidat et exercices
+        run: |
+          set -euo pipefail
+          for file in \
+            supabase/functions/candidate-portal-api/index.ts \
+            supabase/functions/public-list-announcements/index.ts \
+            supabase/functions/daily-exercise-list/index.ts \
+            supabase/functions/daily-exercise-quota/index.ts \
+            supabase/functions/daily-exercise-submit/index.ts \
+            supabase/functions/daily-exercise-correction/index.ts \
+            supabase/functions/admin-list-daily-exercises/index.ts \
+            supabase/functions/admin-upsert-daily-exercise/index.ts
+          do
+            deno check "$file"
+          done
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Vérifier le script de la page des exercices
+        run: node --check site/public-exercises.js
+      - name: Vérifier le nommage des migrations
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          files = list(Path("supabase/migrations").glob("*.sql"))
+          bad = [p.name for p in files if not re.fullmatch(r"\d{14}_[a-z0-9_]+\.sql", p.name)]
+          if bad:
+              raise SystemExit("Noms de migration invalides : " + ", ".join(bad))
+          print(f"{len(files)} fichiers SQL ont un nom de migration valide.")
+          PY
