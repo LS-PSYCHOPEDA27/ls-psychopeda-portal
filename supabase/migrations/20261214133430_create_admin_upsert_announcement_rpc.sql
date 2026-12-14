@@ -38,7 +38,7 @@ begin
   if length(btrim(coalesce(p_body, ''))) not between 3 and 8000 then
     raise exception 'invalid_body';
   end if;
-  if p_audience not in ('all', 'candidates') then
+  if p_audience is null or p_audience not in ('all', 'candidates') then
     raise exception 'invalid_audience';
   end if;
   if p_expires_at is not null and p_expires_at <= v_publish_at then
