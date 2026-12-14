@@ -21,6 +21,7 @@ async function proofObjectExists(userId: string, proofPath: string): Promise<boo
   if (!proofPath.startsWith(`${userId}/`)) return false;
   const encodedPath = proofPath.split("/").map(encodeURIComponent).join("/");
   const response = await fetch(`${BASE.replace(/\/$/, "")}/storage/v1/object/info/${encodeURIComponent(bucket)}/${encodedPath}`, {
+    method: "HEAD",
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
   });
   return response.ok;
