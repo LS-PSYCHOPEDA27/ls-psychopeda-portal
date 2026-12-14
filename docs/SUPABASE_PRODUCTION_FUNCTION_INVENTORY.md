@@ -6,15 +6,16 @@
 
 ## Synthèse
 
-- Fonctions déployées : **36**
+- Fonctions déployées en PRODUCTION : **36**
 - Fonctions actives : **36**
-- Sources suivies dans le dépôt officiel sur cette branche : **13**
-- Fonctions actives restant à inventorier et à rattacher au dépôt : **28**
-- Toutes les fonctions relevées ont `verify_jwt=false` au niveau de la passerelle.
+- Sources déjà suivies dans le dépôt et correspondant à une fonction déployée : **8**
+- Fonctions déployées sans source correspondante dans le dépôt : **28**
+- Fonctions supplémentaires préparées dans la branche, mais absentes de PRODUCTION : **5**
+- Toutes les fonctions actuellement déployées ont `verify_jwt=false` : **confirmé**.
 
-Le workflow de déploiement proposé conserve explicitement ce réglage avec `--no-verify-jwt`. Les fonctions qui nécessitent une authentification doivent donc conserver leur vérification interne de session, de rôle et/ou de secret serveur. Les endpoints publics doivent limiter strictement les données exposées.
+Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify-jwt`. Les fonctions qui nécessitent une authentification doivent donc conserver leur vérification interne de session, de rôle et/ou de secret serveur. Les endpoints publics doivent limiter strictement les données exposées.
 
-## Détail
+## Détail des fonctions actuellement déployées
 
 | Fonction | Version déployée | Statut | verify_jwt | Source dans le dépôt |
 |---|---:|---|---|---|
@@ -55,10 +56,18 @@ Le workflow de déploiement proposé conserve explicitement ce réglage avec `--
 | `request-candidate-otp` | 2 | ACTIVE | false | Non |
 | `submit-service-request` | 5 | ACTIVE | false | Oui |
 
+## Fonctions préparées dans la branche, non encore déployées
+
+- `daily-exercise-list`
+- `daily-exercise-quota`
+- `daily-exercise-submit`
+- `daily-exercise-correction`
+- `public-list-announcements`
+
 ## Règles de gouvernance
 
-1. Ne pas ajouter automatiquement les fonctions non suivies au workflow de déploiement.
-2. Pour chaque fonction restante, récupérer et examiner le code déployé, ses tables/RPC dépendants, ses secrets runtime et ses contrôles d'accès.
+1. Ne pas ajouter automatiquement les fonctions déployées sans source au workflow de déploiement.
+2. Pour chacune des fonctions restantes, récupérer et examiner le code déployé, ses tables/RPC dépendants, ses secrets runtime et ses contrôles d'accès.
 3. Vérifier que la version source correspond à la version active avant tout déploiement.
 4. Conserver les environnements TEST et PRODUCTION séparés.
 5. Ne jamais exporter les valeurs des secrets dans le dépôt ou les journaux.
