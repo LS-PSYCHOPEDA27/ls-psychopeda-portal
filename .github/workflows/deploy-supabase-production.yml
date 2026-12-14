@@ -43,6 +43,20 @@ jobs:
             echo "Le projet Supabase PRODUCTION attendu n'est pas accessible avec ce jeton."
             exit 1
           }
+          supabase secrets list --project-ref "$PROJECT_REF" > /tmp/supabase-secrets.txt
+          for secret in RESEND_API_KEY RESEND_FROM_EMAIL; do
+            if ! grep -F "$secret" /tmp/supabase-secrets.txt >/dev/null; then
+              echo "::error::Secret runtime obligatoire absent : $secret"
+              rm -f /tmp/supabase-secrets.txt
+              exit 1
+            fi
+          done
+          for secret in SUPABASE_SECRET_KEYS SUPABASE_PUBLISHABLE_KEYS WHATSAPP_WEBHOOK_URL DAILY_EXERCISE_HMAC_SECRET; do
+            if ! grep -F "$secret" /tmp/supabase-secrets.txt >/dev/null; then
+              echo "::warning::Secret recommandé ou optionnel absent : $secret"
+            fi
+          done
+          rm -f /tmp/supabase-secrets.txt
           echo "Précontrôle réussi : accès au projet confirmé. Aucune fonction ni migration n'a été déployée."
 
   deploy:
