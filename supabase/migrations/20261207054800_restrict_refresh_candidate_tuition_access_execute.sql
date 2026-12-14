@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.refresh_candidate_tuition_access() FROM PUBLIC, anon, authenticated;

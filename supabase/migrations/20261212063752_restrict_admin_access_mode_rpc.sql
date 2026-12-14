@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.set_candidate_access_mode(uuid, text, text) FROM authenticated, anon;
