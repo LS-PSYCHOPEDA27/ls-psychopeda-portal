@@ -1,6 +1,11 @@
 name: Déployer les fonctions Supabase PRODUCTION LS-PSYCHOPEDA
 
 on:
+  push:
+    branches:
+      - "feat/daily-exercise-production-parity"
+    paths:
+      - ".github/workflows/deploy-supabase-production.yml"
   workflow_dispatch:
     inputs:
       operation:
@@ -38,8 +43,8 @@ jobs:
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Secret SUPABASE_ACCESS_TOKEN absent"; exit 1; }
           PROJECT_REF="gsjuduwnqnrpaxrekiwc"
-          supabase projects list | tee /tmp/supabase-projects.txt
-          grep -F "$PROJECT_REF" /tmp/supabase-projects.txt >/dev/null || {
+          PROJECTS="$(supabase projects list)"
+          printf '%s\n' "$PROJECTS" | grep -F "$PROJECT_REF" >/dev/null || {
             echo "Le projet Supabase PRODUCTION attendu n'est pas accessible avec ce jeton."
             exit 1
           }
@@ -47,7 +52,7 @@ jobs:
 
   deploy:
     name: Déployer les Edge Functions officielles
-    if: ${{ inputs.operation == 'deploy' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy' }}
     needs: preflight
     runs-on: ubuntu-latest
     environment: production
