@@ -1,0 +1,46 @@
+name: Vérifier les fonctions de paiement TEST
+
+on:
+  push:
+    branches:
+      - test/supabase-payment-edge-functions
+    paths:
+      - "supabase/functions/submit-diagnostic/**"
+      - "supabase/functions/submit-manual-payment/**"
+      - ".github/workflows/test-payment-edge-functions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code TEST
+        uses: actions/checkout@v4
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier les types et imports Edge
+        run: |
+          deno check supabase/functions/submit-diagnostic/index.ts
+          deno check supabase/functions/submit-manual-payment/index.ts
+      - name: Vérifier les garde-fous métier
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIAG="supabase/functions/submit-diagnostic/index.ts"
+          PAY="supabase/functions/submit-manual-payment/index.ts"
+          grep -q 'email_confirmed_at' "$DIAG"
+          grep -q 'role !== "candidate"' "$DIAG"
+          grep -q 'payment_status: "pending"' "$DIAG"
+          grep -q 'service_amount: 1000' "$DIAG"
+          grep -q 'email_confirmed_at' "$PAY"
+          grep -q 'profile.role!=="candidate"' "$PAY"
+          grep -q 'status:"pending"' "$PAY"
+          grep -q 'proof_path' "$PAY"
+          grep -q 'diagnostic_requests?id=eq.' "$PAY"
+          grep -q 'inscriptions?id=eq.' "$PAY"
+          grep -q 'candidate_service_requests?id=eq.' "$PAY"
+          echo "Les contrôles statiques de sécurité et de cohérence sont passés."
