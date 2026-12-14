@@ -90,3 +90,7 @@ Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify
 9. Publier ensuite les premiers exercices et annonces : les tables PRODUCTION sont actuellement vides.
 
 Le workflow ne lance aucune migration et aucun déploiement automatiquement. Les vingt-six fonctions actives non suivies dans ce dépôt restent hors de cette séquence.
+
+## Notifications WhatsApp et e-mail
+
+La fonction `submit-service-request` conserve la mise en file e-mail comme notification obligatoire et appelle, si configuré, `WHATSAPP_WEBHOOK_URL` en POST JSON. Les deux tâches sont exécutées avec `Promise.allSettled` : un échec du webhook WhatsApp est journalisé mais ne bloque pas la notification e-mail. Le secret `WHATSAPP_WEBHOOK_URL` est optionnel ; il doit pointer vers le webhook Make/n8n autorisé. Ne jamais publier sa valeur dans le dépôt.
