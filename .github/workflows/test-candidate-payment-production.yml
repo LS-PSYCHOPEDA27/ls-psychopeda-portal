@@ -7,6 +7,9 @@ on:
       - "supabase/functions/submit-diagnostic/**"
       - "supabase/functions/submit-manual-payment/**"
       - "supabase/functions/admin-verify-payment/**"
+      - "supabase/functions/public-list-announcements/**"
+      - "supabase/functions/daily-exercise-list/**"
+      - "site/public-exercises.js"
       - "supabase/migrations/**"
       - ".github/workflows/test-candidate-payment-production.yml"
   workflow_dispatch:
@@ -22,12 +25,14 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Vérifier les trois fonctions
+      - name: Vérifier les cinq fonctions
         run: |
           set -euo pipefail
           deno check supabase/functions/submit-diagnostic/index.ts
           deno check supabase/functions/submit-manual-payment/index.ts
           deno check supabase/functions/admin-verify-payment/index.ts
+          deno check supabase/functions/public-list-announcements/index.ts
+          deno check supabase/functions/daily-exercise-list/index.ts
       - name: Contrôler CORS et refus des requêtes sans session
         shell: bash
         run: |
@@ -50,3 +55,17 @@ jobs:
             test "$POST_CODE" = "401" || { cat /tmp/post.txt; echo "$fn unauthenticated POST=$POST_CODE"; exit 1; }
             echo "$fn : CORS 204, session absente 401"
           done
+          for fn in public-list-announcements daily-exercise-list; do
+            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \\
+              -H 'Origin: https://ls-psychopeda27.github.io' \\
+              -H 'Access-Control-Request-Method: GET' \\
+              -H 'Access-Control-Request-Headers: apikey,authorization' \\
+              "$SUPABASE_URL/functions/v1/$fn")"
+            test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
+          done
+          PUBLIC_CODE="$(curl -sS -o /tmp/public.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/public-list-announcements")"
+          test "$PUBLIC_CODE" = "200" || { cat /tmp/public.txt; echo "public-list-announcements GET=$PUBLIC_CODE"; exit 1; }
+          EXERCISE_CODE="$(curl -sS -o /tmp/exercise.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-list")"
+          test "$EXERCISE_CODE" = "401" || { cat /tmp/exercise.txt; echo "daily-exercise-list unauthenticated GET=$EXERCISE_CODE"; exit 1; }
+          echo "public-list-announcements : GET public 200"
+          echo "daily-exercise-list : GET sans session 401"
