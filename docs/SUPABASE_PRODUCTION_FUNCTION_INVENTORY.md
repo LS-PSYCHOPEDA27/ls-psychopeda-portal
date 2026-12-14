@@ -76,3 +76,17 @@ Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify
 
 - `public.admin_upsert_announcement` était absente en PRODUCTION alors que la fonction Edge `admin-upsert-announcement` l'appelle. La migration `20261214133430_create_admin_upsert_announcement_rpc.sql` la crée, synchronise les colonnes historiques `content`/`published` avec `body`/`is_published` et journalise les actions `INSERT`/`UPDATE`.
 - La RPC `public.admin_upsert_daily_exercise` est créée par la migration `20261214125700_daily_exercise_public_backend.sql` ; son journal d'audit respecte la contrainte réelle `INSERT`/`UPDATE`.
+
+## Séquence de mise en service
+
+1. Fusionner la PR #3 avant la PR #1.
+2. Appliquer dans l'ordre les migrations `20261214125700` puis `20261214133430`.
+3. Lancer le workflow manuel `deploy-supabase-production` avec l'opération `preflight` (valeur par défaut). Ce contrôle ne déploie rien.
+4. Vérifier séparément les secrets runtime Supabase/Resend et la clé stable recommandée `DAILY_EXERCISE_HMAC_SECRET`.
+5. Après validation, relancer le workflow avec l'opération explicite `deploy` pour les quinze fonctions listées.
+6. Fusionner ensuite la PR #1 et appliquer la migration `20261214133500` avant d'ouvrir le formulaire candidat.
+7. Vérifier dans Supabase Auth le Site URL, les redirections GitHub Pages, la confirmation e-mail, le SMTP et la protection contre les mots de passe compromis.
+8. Effectuer un test de création de compte avec un destinataire de contrôle autorisé ; ne pas créer de compte candidat réel pour un test technique.
+9. Publier ensuite les premiers exercices et annonces : les tables PRODUCTION sont actuellement vides.
+
+Le workflow ne lance aucune migration et aucun déploiement automatiquement. Les vingt-six fonctions actives non suivies dans ce dépôt restent hors de cette séquence.
