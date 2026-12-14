@@ -275,7 +275,7 @@ function authErrorMessage(error) {
   if(message.includes('invalid email')) return 'L’adresse e-mail saisie n’est pas valide.';
   return 'Une erreur est survenue. Vérifiez les informations saisies puis réessayez.';
 }
-const emailRedirectUrl=()=>window.location.origin+window.location.pathname;
+const emailRedirectUrl=()=> 'https://ls-psychopeda27.github.io/ls-psychopeda-portal/espace-candidat.html';
 let pendingConfirmationEmail='';
 if(client){
   ['signupName','signupEmail','signupConcours','signupPassword','signupPassword2','signupButton'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
