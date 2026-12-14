@@ -1,9 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function serverKey(): string {
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const candidate = parsed.default ?? Object.values(parsed)[0];
+      if (typeof candidate === "string" && candidate.length > 20) return candidate;
+    } catch { /* try legacy variables */ }
+  }
+  const legacy = Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (legacy.length > 20) return legacy;
+  throw new Error("SERVER_KEY_UNAVAILABLE");
+}
+const SERVICE_KEY = serverKey();
 const PUBLIC_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const RATE_LIMIT_PEPPER = Deno.env.get("RATE_LIMIT_PEPPER") ?? "";
+const RATE_LIMIT_PEPPER = Deno.env.get("RATE_LIMIT_PEPPER") ?? SERVICE_KEY;
 const ALLOWED_ORIGINS = new Set([
   "https://ls-psychopeda27.github.io",
 ]);
@@ -153,10 +166,12 @@ Deno.serve(async (req: Request) => {
         status: "pending"
       })
     });
-    if (!queued.ok) throw new Error("EMAIL_NOTIFICATION_QUEUE_FAILED");
-    const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
-    const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: "{}" });
-    if (!dispatch.ok) console.warn("diagnostic notification queued for retry", dispatch.status);
+    if (!queued.ok) console.error("diagnostic saved but notification queue failed", await queued.text());
+    if (queued.ok) {
+      const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
+      const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: "{}" });
+      if (!dispatch.ok) console.warn("diagnostic notification queued for retry", dispatch.status);
+    }
 
     try {
       const attribution = await adminFetch("prospect_attribution_events", {
