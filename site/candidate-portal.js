@@ -8,7 +8,8 @@ const premiumDocumentsBucket = integration?.premiumDocumentsBucket || 'premium-d
 let client = null;
 const allowedTest = integration?.environment === 'test' && integration?.projectRef === 'efwkgksgpcwjcjbzwtia';
 const allowedProduction = integration?.environment === 'production' && integration?.allowProduction === true && integration?.projectRef === 'gsjuduwnqnrpaxrekiwc';
-if ((allowedTest || allowedProduction)
+const officialProductionHost = window.location.hostname === 'ls-psychopeda27.github.io' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+if ((allowedTest || (allowedProduction && officialProductionHost))
     && integration?.supabaseUrl
     && integration?.publishableKey
     && window.supabase?.createClient) {
@@ -279,7 +280,10 @@ let pendingConfirmationEmail='';
 if(client){
   ['signupName','signupEmail','signupConcours','signupPassword','signupPassword2','signupButton'].forEach(id=>{const el=$(id);if(el)el.disabled=false;});
 }else{
-  status('signupStatus','Service d’authentification indisponible : vérifiez la configuration de l’espace candidat.', 'error');
+  const retiredHost = window.location.hostname.endsWith('.netlify.app');
+  status('signupStatus', retiredHost
+    ? 'Cet ancien site Netlify est fermé. Utilisez uniquement https://ls-psychopeda27.github.io/ls-psychopeda-portal/espace-candidat.html pour créer votre compte.'
+    : 'Service d’authentification indisponible sur cette adresse. Ouvrez le portail officiel LS-PSYCHOPEDA.', 'error');
 }
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.addEventListener('click',()=>{
   const field=$(button.dataset.togglePassword);if(!field)return;
@@ -298,6 +302,15 @@ $('signupForm').addEventListener('submit',async event=>{
   try{
     const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:emailRedirectUrl(),data:{full_name:name,display_name:name,concours}}});
     if(error)throw error;
+    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+      pendingConfirmationEmail=email;
+      $('resendConfirmationButton').classList.remove('hidden');
+      $('signupPassword').value='';$('signupPassword2').value='';
+      status('signupStatus',data.user.email_confirmed_at
+        ? 'Cette adresse possède déjà un compte confirmé. Connectez-vous au lieu de recréer un compte.'
+        : 'Cette adresse possède déjà un compte non confirmé. Aucun nouvel e-mail ne part automatiquement : utilisez « Renvoyer l’e-mail de confirmation ».', 'error');
+      return;
+    }
     pendingConfirmationEmail=email;
     $('signupPassword').value='';$('signupPassword2').value='';
     if(data.session?.user){$('resendConfirmationButton').classList.add('hidden');status('signupStatus','Compte créé et connecté. Votre dossier reste soumis à la validation de la Direction.','ok');await loadDashboard(data.session.user);}
