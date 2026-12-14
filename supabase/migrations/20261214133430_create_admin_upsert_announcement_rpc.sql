@@ -1,6 +1,6 @@
 -- Restore the RPC used by the deployed admin-upsert-announcement Edge Function.
--- PROD retains legacy NOT NULL columns content/published alongside body/is_published.
--- Keep both generations synchronized so the public endpoint and legacy RLS agree.
+-- PROD has legacy NOT NULL columns content/published alongside body/is_published.
+-- TEST has the newer schema only. Use dynamic SQL so both environments remain compatible.
 
 create or replace function public.admin_upsert_announcement(
   p_announcement_id uuid,
@@ -24,6 +24,7 @@ declare
   v_action text;
   v_publish_at timestamptz := coalesce(p_publish_at, now());
   v_is_published boolean := coalesce(p_is_published, false);
+  v_has_legacy_columns boolean;
 begin
   if p_admin_id is null or not exists (
     select 1 from public.profiles p where p.id = p_admin_id and p.role = 'admin'
@@ -44,16 +45,29 @@ begin
     raise exception 'invalid_expiry';
   end if;
 
+  select
+    exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='announcements' and column_name='content'
+    )
+    and exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='announcements' and column_name='published'
+    )
+  into v_has_legacy_columns;
+
   if p_announcement_id is null then
-    insert into public.announcements(
-      title, content, body, published, audience, is_published,
-      publish_at, expires_at, created_by
-    )
-    values(
-      btrim(p_title), btrim(p_body), btrim(p_body), v_is_published,
-      p_audience, v_is_published, v_publish_at, p_expires_at, p_admin_id
-    )
-    returning id into v_id;
+    if v_has_legacy_columns then
+      execute
+        'insert into public.announcements(title,content,body,published,audience,is_published,publish_at,expires_at,created_by)
+         values($1,$2,$2,$3,$4,$3,$5,$6,$7) returning id'
+      into v_id
+      using btrim(p_title), btrim(p_body), v_is_published, p_audience, v_publish_at, p_expires_at, p_admin_id;
+    else
+      insert into public.announcements(title,body,audience,is_published,publish_at,expires_at,created_by)
+      values(btrim(p_title),btrim(p_body),p_audience,v_is_published,v_publish_at,p_expires_at,p_admin_id)
+      returning id into v_id;
+    end if;
     v_action := 'INSERT';
   else
     select to_jsonb(a) into v_old
@@ -65,18 +79,26 @@ begin
       raise exception 'announcement_not_found';
     end if;
 
-    update public.announcements
-    set title = btrim(p_title),
-        content = btrim(p_body),
-        body = btrim(p_body),
-        published = v_is_published,
-        audience = p_audience,
-        is_published = v_is_published,
-        publish_at = v_publish_at,
-        expires_at = p_expires_at,
-        updated_at = now()
-    where id = p_announcement_id
-    returning id into v_id;
+    if v_has_legacy_columns then
+      execute
+        'update public.announcements
+         set title=$1,content=$2,body=$2,published=$3,audience=$4,is_published=$3,
+             publish_at=$5,expires_at=$6,updated_at=now()
+         where id=$7 returning id'
+      into v_id
+      using btrim(p_title), btrim(p_body), v_is_published, p_audience, v_publish_at, p_expires_at, p_announcement_id;
+    else
+      update public.announcements
+      set title=btrim(p_title),
+          body=btrim(p_body),
+          audience=p_audience,
+          is_published=v_is_published,
+          publish_at=v_publish_at,
+          expires_at=p_expires_at,
+          updated_at=now()
+      where id=p_announcement_id
+      returning id into v_id;
+    end if;
     v_action := 'UPDATE';
   end if;
 
