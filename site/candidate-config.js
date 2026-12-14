@@ -1,10 +1,10 @@
-// Configuration navigateur déconnectée par défaut. Le build injecte les paramètres TEST ou PRODUCTION explicitement autorisés.
+// Configuration navigateur officielle. La clé publishable est publique par conception.
 window.LS_PSYCHOPEDA_CANDIDATE_CONFIG = {
-  "environment": "preview",
-  "projectRef": "",
-  "supabaseUrl": "",
-  "publishableKey": "",
-  "paymentProofBucket": "payment-proofs",
-  "premiumDocumentsBucket": "premium-documents",
-  "allowProduction": false
+  "environment": "production",
+  "projectRef": "gsjuduwnqnrpaxrekiwc",
+  "supabaseUrl": "https://gsjuduwnqnrpaxrekiwc.supabase.co",
+  "publishableKey": "sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg",
+  "paymentProofBucket": "ls-payment-proofs",
+  "premiumDocumentsBucket": "ls-premium",
+  "allowProduction": true
 };
