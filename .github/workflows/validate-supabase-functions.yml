@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
+      - "site/public-exercises.js"
       - ".github/workflows/validate-supabase-functions.yml"
       - ".github/workflows/deploy-supabase-production.yml"
   pull_request:
@@ -43,6 +44,12 @@ jobs:
           do
             deno check "$file"
           done
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Vérifier le script de la page des exercices
+        run: node --check site/public-exercises.js
       - name: Vérifier le nommage des migrations
         run: |
           python - <<'PY'
