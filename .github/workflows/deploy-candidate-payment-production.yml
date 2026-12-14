@@ -1,0 +1,40 @@
+name: Déployer les fonctions de paiement candidates — PRODUCTION
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-candidate-payments
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Préflight strict
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment; do
+            test -s "supabase/functions/$fn/index.ts"
+          done
+          supabase projects list
+      - name: Déployer uniquement les trois fonctions candidates
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          PROJECT_REF="gsjuduwnqnrpaxrekiwc"
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment; do
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+          done
