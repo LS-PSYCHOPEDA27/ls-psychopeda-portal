@@ -33,10 +33,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Vérifier les six fonctions du parcours exercices
+      - name: Vérifier les huit fonctions du parcours candidat et exercices
         run: |
           set -euo pipefail
           for file in \
+            supabase/functions/candidate-portal-api/index.ts \
+            supabase/functions/public-list-announcements/index.ts \
             supabase/functions/daily-exercise-list/index.ts \
             supabase/functions/daily-exercise-quota/index.ts \
             supabase/functions/daily-exercise-submit/index.ts \
