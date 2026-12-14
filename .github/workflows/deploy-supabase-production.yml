@@ -42,7 +42,13 @@ jobs:
             candidate-list-service-requests \
             admin-list-service-requests \
             admin-update-service-request \
-            dispatch-email-notifications
+            dispatch-email-notifications \
+            daily-exercise-list \
+            daily-exercise-quota \
+            daily-exercise-submit \
+            daily-exercise-correction \
+            admin-list-daily-exercises \
+            admin-upsert-daily-exercise
           do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
           done
