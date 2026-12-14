@@ -1,0 +1,53 @@
+name: Déployer les fonctions Supabase PRODUCTION LS-PSYCHOPEDA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déployer les Edge Functions officielles
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Récupérer le dépôt officiel
+        uses: actions/checkout@v4
+
+      - name: Installer Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Vérifier la connexion au projet officiel
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Secret SUPABASE_ACCESS_TOKEN absent"; exit 1; }
+          supabase projects list
+
+      - name: Déployer les fonctions de production
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          PROJECT_REF="gsjuduwnqnrpaxrekiwc"
+          for fn in \
+            submit-service-request \
+            candidate-list-service-requests \
+            admin-list-service-requests \
+            admin-update-service-request \
+            dispatch-email-notifications
+          do
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+          done
+
+      - name: Résumé
+        run: |
+          echo "Les cinq Edge Functions ont été envoyées au projet Supabase PRODUCTION."
+          echo "Les secrets runtime (SUPABASE_SECRET_KEYS, RESEND_API_KEY, RESEND_FROM_EMAIL) doivent être configurés séparément dans Supabase."
