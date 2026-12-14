@@ -1,4 +1,4 @@
-// Configuration navigateur officielle. La clé publishable est publique par conception.
+// Configuration publique de la vitrine officielle. La clé publishable est conçue pour le navigateur.
 window.LS_PSYCHOPEDA_CANDIDATE_CONFIG = {
   "environment": "production",
   "projectRef": "gsjuduwnqnrpaxrekiwc",
