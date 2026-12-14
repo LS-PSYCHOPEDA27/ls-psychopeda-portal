@@ -55,5 +55,5 @@ jobs:
 
       - name: Résumé
         run: |
-          echo "Les cinq Edge Functions ont été envoyées au projet Supabase PRODUCTION."
+          echo "Les onze Edge Functions ont été envoyées au projet Supabase PRODUCTION."
           echo "Les secrets runtime (SUPABASE_SECRET_KEYS, RESEND_API_KEY, RESEND_FROM_EMAIL) doivent être configurés séparément dans Supabase."
