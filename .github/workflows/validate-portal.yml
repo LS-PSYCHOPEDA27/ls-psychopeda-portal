@@ -1,0 +1,96 @@
+name: Vérifier le portail LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "site/**"
+      - ".github/workflows/validate-portal.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/validate-portal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Contrôles statiques du portail
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Vérifier la syntaxe JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in site/*.js; do
+            echo "Vérification de $file"
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Vérifier les scripts locaux référencés par les pages HTML
+        shell: bash
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class ScriptParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.sources = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      src = dict(attrs).get("src", "")
+                      if src and not src.startswith(("http://", "https://", "//", "data:")):
+                          self.sources.append(src.split("?", 1)[0].split("#", 1)[0])
+
+          for page in Path("site").glob("*.html"):
+              parser = ScriptParser()
+              parser.feed(page.read_text(encoding="utf-8"))
+              for src in parser.sources:
+                  target = (page.parent / src).resolve()
+                  if not target.is_file():
+                      raise SystemExit(f"Script local introuvable : {page} -> {src}")
+                  print(f"OK : {page} -> {src}")
+          PY
+
+      - name: Empêcher la régression sur l’espace candidat
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          page = Path("site/espace-candidat.html").read_text(encoding="utf-8")
+          script = Path("site/candidate-portal.js").read_text(encoding="utf-8")
+
+          if 'launch-status.js' in page:
+              raise SystemExit("ERREUR : le script de fermeture globale bloque encore l’espace candidat.")
+
+          required_fields = (
+              'id="signupForm"',
+              'id="signupName"',
+              'id="signupEmail"',
+              'id="signupPassword"',
+              'id="signupPassword2"',
+              'id="signupButton"',
+          )
+          missing = [field for field in required_fields if field not in page]
+          if missing:
+              raise SystemExit("Champs de création de compte absents : " + ", ".join(missing))
+
+          if "client.auth.signUp(" not in script:
+              raise SystemExit("Le mécanisme Supabase Auth de création de compte est absent.")
+
+          print("OK : espace candidat non bloqué et formulaire de création de compte présent.")
+          PY
