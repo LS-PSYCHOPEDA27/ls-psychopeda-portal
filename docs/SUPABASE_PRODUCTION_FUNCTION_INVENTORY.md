@@ -8,8 +8,8 @@
 
 - Fonctions déployées en PRODUCTION : **36**
 - Fonctions actives : **36**
-- Sources déjà suivies dans le dépôt et correspondant à une fonction déployée : **8**
-- Fonctions déployées sans source correspondante dans le dépôt : **28**
+- Sources déjà suivies dans le dépôt et correspondant à une fonction déployée : **10**
+- Fonctions déployées sans source correspondante dans le dépôt : **26**
 - Fonctions supplémentaires préparées dans la branche, mais absentes de PRODUCTION : **5**
 - Toutes les fonctions actuellement déployées ont `verify_jwt=false` : **confirmé**.
 
@@ -22,7 +22,7 @@ Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify
 | `activate-candidate-account` | 2 | ACTIVE | false | Non |
 | `admin-dashboard-metrics` | 1 | ACTIVE | false | Non |
 | `admin-grant-premium-access` | 1 | ACTIVE | false | Non |
-| `admin-list-announcements` | 1 | ACTIVE | false | Non |
+| `admin-list-announcements` | 1 | ACTIVE | false | Oui |
 | `admin-list-courses` | 1 | ACTIVE | false | Non |
 | `admin-list-daily-exercises` | 1 | ACTIVE | false | Oui |
 | `admin-list-diagnostic-requests` | 1 | ACTIVE | false | Non |
@@ -42,7 +42,7 @@ Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify
 | `admin-update-payment-adjustment` | 1 | ACTIVE | false | Non |
 | `admin-update-service-request` | 3 | ACTIVE | false | Oui |
 | `admin-update-support-ticket` | 1 | ACTIVE | false | Non |
-| `admin-upsert-announcement` | 1 | ACTIVE | false | Non |
+| `admin-upsert-announcement` | 1 | ACTIVE | false | Oui |
 | `admin-upsert-course` | 1 | ACTIVE | false | Non |
 | `admin-upsert-daily-exercise` | 1 | ACTIVE | false | Oui |
 | `admin-upsert-homework` | 1 | ACTIVE | false | Non |
