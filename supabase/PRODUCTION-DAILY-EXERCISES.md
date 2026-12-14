@@ -4,7 +4,7 @@ Ce lot reprend les quatre Edge Functions validées dans Supabase TEST et la migr
 
 ## Ordre de mise en service
 1. Vérifier que le projet PRODUCTION possède les secrets serveur déjà utilisés par les autres fonctions : `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (ou `SUPABASE_SERVICE_ROLE_KEY`) et `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`).
-2. Ajouter/valider côté Supabase PRODUCTION les deux secrets propres au module : `DAILY_EXERCISE_HMAC_SECRET` (au moins 32 caractères aléatoires) et `DAILY_EXERCISE_CORRECTION_DELAY_MINUTES` (entier de 5 à 10080). Ne jamais mettre leurs valeurs dans GitHub.
+2. Ajouter/valider côté Supabase PRODUCTION les deux secrets propres au module : `DAILY_EXERCISE_HMAC_SECRET` (au moins 32 caractères aléatoires) et `DAILY_EXERCISE_CORRECTION_DELAY_MINUTES` (entier de 180 à 10080 (minimum 3 heures)). Ne jamais mettre leurs valeurs dans GitHub.
 3. Appliquer une seule fois la migration `20261214130000_production_daily_exercise_engine.sql`.
 4. Déployer les quatre fonctions avec `verify_jwt=false` : elles valident elles-mêmes le JWT, l'e-mail confirmé et le profil candidat actif.
 5. Vérifier la lecture des exercices, le quota, la soumission, l'idempotence et la correction différée avec un compte de contrôle explicitement autorisé. Ne pas consommer d'essais d'un vrai candidat.

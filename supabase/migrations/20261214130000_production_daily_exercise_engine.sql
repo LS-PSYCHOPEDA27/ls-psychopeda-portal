@@ -26,7 +26,7 @@ create table if not exists private.daily_exercise_submissions (
   answer_index smallint not null check (answer_index between 0 and 3),
   is_correct boolean not null,
   submitted_at timestamptz not null default now(),
-  correction_available_at timestamptz not null
+  correction_available_at timestamptz not null check (correction_available_at >= submitted_at + interval '3 hours')
 );
 alter table private.daily_exercise_visitor_quota enable row level security;
 alter table private.daily_exercise_attempt_events enable row level security;
