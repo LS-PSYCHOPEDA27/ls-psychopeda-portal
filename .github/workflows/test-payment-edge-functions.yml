@@ -26,6 +26,25 @@ jobs:
         run: |
           deno check supabase/functions/submit-diagnostic/index.ts
           deno check supabase/functions/submit-manual-payment/index.ts
+      - name: Tester les protections HTTP sur Supabase TEST
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1"
+          ORIGIN="https://ls-psychopeda27.github.io"
+          API_KEY="sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz"
+          for fn in submit-diagnostic submit-manual-payment; do
+            preflight=$(curl -sS -o /dev/null -w "%{http_code}" -X OPTIONS "$BASE/$fn" \
+              -H "Origin: $ORIGIN" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: authorization,content-type,apikey")
+            test "$preflight" = "204" || { echo "$fn preflight attendu 204, reçu $preflight"; exit 1; }
+            status=$(curl -sS -o /tmp/"$fn".json -w "%{http_code}" -X POST "$BASE/$fn" \
+              -H "Origin: $ORIGIN" -H "apikey: $API_KEY" \
+              -H "Content-Type: application/json" --data '{}')
+            test "$status" = "401" || { echo "$fn sans session attendu 401, reçu $status"; cat /tmp/"$fn".json; exit 1; }
+          done
+          echo "TEST runtime : CORS valide et session obligatoire sur les deux fonctions. Aucun dossier ni paiement créé."
       - name: Vérifier les garde-fous métier
         shell: bash
         run: |
