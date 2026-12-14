@@ -81,7 +81,7 @@ Le workflow proposé conserve explicitement le réglage actuel avec `--no-verify
 
 1. Fusionner la PR #3 avant la PR #1.
 2. Appliquer dans l'ordre les migrations `20261214125700` puis `20261214133430`.
-3. Lancer le workflow manuel `deploy-supabase-production` avec l'opération `preflight` (valeur par défaut). Ce contrôle ne déploie rien.
+3. Lancer le workflow manuel `deploy-supabase-production` avec l'opération `preflight` (valeur par défaut). Il vérifie l'accès au projet et les noms des secrets e-mail obligatoires sans afficher leurs valeurs ; il ne déploie rien.
 4. Vérifier séparément les secrets runtime `SUPABASE_SECRET_KEYS`, `SUPABASE_PUBLISHABLE_KEYS`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, le webhook optionnel `WHATSAPP_WEBHOOK_URL` et la clé stable recommandée `DAILY_EXERCISE_HMAC_SECRET`.
 5. Après validation, relancer le workflow avec l'opération explicite `deploy` pour les quinze fonctions listées.
 6. Fusionner ensuite la PR #1 et appliquer la migration `20261214133500` avant d'ouvrir le formulaire candidat.
