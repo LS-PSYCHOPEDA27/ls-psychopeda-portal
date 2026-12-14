@@ -14,6 +14,17 @@ function headers(origin:string) { return {"Content-Type":"application/json; char
 function reply(status:number, body:Record<string,unknown>, h:HeadersInit) { return new Response(JSON.stringify(body),{status,headers:h}); }
 async function db(path:string, init:RequestInit={}) { const h=new Headers(init.headers); h.set("apikey",KEY); h.set("Content-Type","application/json"); if(!KEY.startsWith("sb_secret_")) h.set("Authorization",`Bearer ${KEY}`); return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{...init,headers:h}); }
 async function authUser(token:string) { const r=await fetch(`${BASE.replace(/\/$/,"")}/auth/v1/user`,{headers:{apikey:KEY,Authorization:`Bearer ${token}`}}); if(!r.ok) return null; return await r.json(); }
+async function proofObjectExists(userId: string, proofPath: string): Promise<boolean> {
+  const projectRef = new URL(BASE).hostname.split(".")[0];
+  const bucket = Deno.env.get("PAYMENT_PROOF_BUCKET")
+    ?? (projectRef === "gsjuduwnqnrpaxrekiwc" ? "ls-payment-proofs" : "payment-proofs");
+  if (!proofPath.startsWith(`${userId}/`)) return false;
+  const encodedPath = proofPath.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`${BASE.replace(/\/$/, "")}/storage/v1/object/info/${encodeURIComponent(bucket)}/${encodedPath}`, {
+    headers: KEY.startsWith("sb_secret_") ? { apikey: KEY } : { apikey: KEY, Authorization: `Bearer ${KEY}` },
+  });
+  return response.ok;
+}
 function normalizePhone(input:unknown) { const d=String(input??"").replace(/\D/g,""); const n=d.startsWith("225")?d.slice(3):d; if(!/^(01|05|07)\d{8}$/.test(n)) throw new Error("PHONE_INVALID"); return `+225${n}`; }
 async function rateLimit(uid:string) { const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`create_payment|${uid}|${KEY}`)); const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""); const r=await db("rpc/consume_payment_rate_limit",{method:"POST",body:JSON.stringify({p_scope:"create_payment",p_key_hash:hash,p_window_seconds:3600,p_limit:10})}); if(!r.ok) throw new Error("RATE_LIMIT_FAILED"); const j=await r.json(); const row=Array.isArray(j)?j[0]:j; return {allowed:row?.allowed===true,retry:Number(row?.retry_after_seconds||3600)}; }
 
@@ -42,6 +53,7 @@ Deno.serve(async(req)=>{
   const method=String(b.method||"");if(!["manual","wave","mtn_momo","orange_money"].includes(method))return reply(400,{ok:false,error:"Moyen de paiement invalide."},h);
   const ref=String(b.reference||"").trim();if(!REF.test(ref))return reply(400,{ok:false,error:"Référence de transaction invalide."},h);
   const proof=String(b.proof_path||"");if(!new RegExp("^"+user.id+"/[0-9a-f-]{36}\\.(pdf|png|jpg|jpeg)$","i").test(proof))return reply(400,{ok:false,error:"Chemin de justificatif invalide."},h);
+  if(!(await proofObjectExists(user.id,proof)))return reply(400,{ok:false,error:"Justificatif introuvable dans le stockage privé. Téléversez-le à nouveau."},h);
   const diagnosticId=String(b.diagnostic_request_id||"");const serviceId=String(b.service_request_id||"");const inscriptionId=String(b.inscription_id||"");
   if(service.needsDiagnostic&&!UUID.test(diagnosticId))return reply(400,{ok:false,error:"Créez d’abord votre demande d’Auscultation."},h);
   if(service.requestType&&!UUID.test(serviceId))return reply(400,{ok:false,error:"Créez d’abord une demande pour ce service."},h);
@@ -64,7 +76,8 @@ Deno.serve(async(req)=>{
   const inserted=await db("payments",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(row)});
   if(!inserted.ok){const detail=await inserted.text();if(inserted.status===409||detail.includes("payments_reference_key"))return reply(409,{ok:false,error:"Référence déjà enregistrée."},h);console.error("payment insert",detail);throw new Error("PAYMENT_INSERT_FAILED")}
   const records=await inserted.json();if(!records?.[0]?.id)throw new Error("PAYMENT_ID_MISSING");
-  const queued=await db("email_notification_outbox",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({event_type:"candidate_manual_payment_submission",source_table:"payments",source_id:records[0].id,recipient_emails:["ls-psychopeda.contact@gmail.com","agnimeladouaikpajb8@gmail.com"],subject:`[LS-PSYCHOPEDA] Justificatif de paiement reçu — ${ref}`,body_text:[`E-mail candidat : ${email}`,`Service : ${service.label}`,`Montant : ${amount} F CFA`,`Moyen : ${method}`,`Référence : ${ref}`].join("\n"),status:"pending"})});if(!queued.ok)throw new Error("EMAIL_NOTIFICATION_QUEUE_FAILED");const dispatchBase=BASE.endsWith("/")?BASE.slice(0,-1):BASE;const dispatch=await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`,{method:"POST",headers:{apikey:KEY,Authorization:`Bearer ${KEY}`,"Content-Type":"application/json"},body:"{}"});if(!dispatch.ok)console.warn("manual payment notification queued for retry",dispatch.status);
+  const queued=await db("email_notification_outbox",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({event_type:"candidate_manual_payment_submission",source_table:"payments",source_id:records[0].id,recipient_emails:["ls-psychopeda.contact@gmail.com","agnimeladouaikpajb8@gmail.com"],subject:`[LS-PSYCHOPEDA] Justificatif de paiement reçu — ${ref}`,body_text:[`E-mail candidat : ${email}`,`Service : ${service.label}`,`Montant : ${amount} F CFA`,`Moyen : ${method}`,`Référence : ${ref}`].join("\n"),status:"pending"})});if(!queued.ok) console.error("payment saved but notification queue failed",await queued.text());
+  if(queued.ok){const dispatchBase=BASE.endsWith("/")?BASE.slice(0,-1):BASE;const dispatch=await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`,{method:"POST",headers:{apikey:KEY,Authorization:`Bearer ${KEY}`,"Content-Type":"application/json"},body:"{}"});if(!dispatch.ok)console.warn("manual payment notification queued for retry",dispatch.status);}
   return reply(201,{ok:true,payment:{id:records[0].id,reference:ref,amount,status:"pending"},message:"Justificatif transmis. Le paiement attend la vérification de la Direction ; aucun accès n’est débloqué à ce stade."},h);
  }catch(e){console.error("submit-manual-payment",e instanceof Error?e.message:"UNKNOWN");return reply(503,{ok:false,error:"Transmission impossible. Aucun accès n’a été débloqué."},h)}
 });
