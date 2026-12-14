@@ -93,7 +93,7 @@ Le workflow ne lance aucune migration et aucun déploiement automatiquement. Les
 
 ## Notifications WhatsApp et e-mail
 
-La fonction `submit-service-request` conserve la mise en file e-mail comme notification obligatoire et appelle, si configuré, `WHATSAPP_WEBHOOK_URL` en POST JSON. Les deux tâches sont exécutées avec `Promise.allSettled` : un échec du webhook WhatsApp est journalisé mais ne bloque pas la notification e-mail. Le secret `WHATSAPP_WEBHOOK_URL` est optionnel ; il doit pointer vers le webhook Make/n8n autorisé. Ne jamais publier sa valeur dans le dépôt.
+La fonction `submit-service-request` conserve la mise en file e-mail comme notification obligatoire et appelle, si configuré, `WHATSAPP_WEBHOOK_URL` en POST JSON. Les deux tâches sont exécutées avec `Promise.allSettled` : le webhook doit utiliser HTTPS, son appel est limité à huit secondes et un échec est journalisé sans bloquer la notification e-mail. Le secret `WHATSAPP_WEBHOOK_URL` est optionnel ; il doit pointer vers le webhook Make/n8n autorisé. Ne jamais publier sa valeur dans le dépôt.
 
 ## Conservation des secrets historiques
 
