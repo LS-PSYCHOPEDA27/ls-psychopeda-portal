@@ -8,10 +8,7 @@ on:
       - "supabase/functions/submit-manual-payment/**"
       - "supabase/functions/admin-verify-payment/**"
       - "supabase/functions/public-list-announcements/**"
-      - "supabase/functions/daily-exercise-list/**"
-      - "supabase/functions/daily-exercise-quota/**"
-      - "supabase/functions/daily-exercise-submit/**"
-      - "supabase/functions/daily-exercise-correction/**"
+      - "supabase/functions/daily-exercise-*/**"
       - "site/public-exercises.js"
       - "supabase/migrations/**"
       - ".github/workflows/test-candidate-payment-production.yml"
@@ -28,66 +25,57 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Vérifier les huit fonctions
+      - name: Vérifier les fonctions PRODUCTION
         run: |
           set -euo pipefail
-          deno check supabase/functions/submit-diagnostic/index.ts
-          deno check supabase/functions/submit-manual-payment/index.ts
-          deno check supabase/functions/admin-verify-payment/index.ts
-          deno check supabase/functions/public-list-announcements/index.ts
-          deno check supabase/functions/daily-exercise-list/index.ts
-          deno check supabase/functions/daily-exercise-quota/index.ts
-          deno check supabase/functions/daily-exercise-submit/index.ts
-          deno check supabase/functions/daily-exercise-correction/index.ts
-      - name: Contrôler CORS et refus des requêtes sans session
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment public-list-announcements daily-exercise-visitor daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+            deno check "supabase/functions/$fn/index.ts"
+          done
+          node --check site/public-exercises.js
+      - name: Contrôler les parcours public, visiteur et candidat
         shell: bash
         run: |
           set -euo pipefail
           SUPABASE_URL="https://gsjuduwnqnrpaxrekiwc.supabase.co"
+          ORIGIN="https://ls-psychopeda27.github.io"
           PUBLIC_KEY="$(sed -n 's/.*"publishableKey": "\([^"]*\)".*/\1/p' site/candidate-config.js)"
           test -n "$PUBLIC_KEY"
+
           for fn in submit-diagnostic submit-manual-payment admin-verify-payment; do
-            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \
-              -H 'Origin: https://ls-psychopeda27.github.io' \
-              -H 'Access-Control-Request-Method: POST' \
-              -H 'Access-Control-Request-Headers: authorization,apikey,content-type' \
-              "$SUPABASE_URL/functions/v1/$fn")"
-            test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
-            POST_CODE="$(curl -sS -o /tmp/post.txt -w '%{http_code}' -X POST \
-              -H 'Origin: https://ls-psychopeda27.github.io' \
-              -H "apikey: $PUBLIC_KEY" \
-              -H 'Content-Type: application/json' \
-              --data '{}' "$SUPABASE_URL/functions/v1/$fn")"
-            test "$POST_CODE" = "401" || { cat /tmp/post.txt; echo "$fn unauthenticated POST=$POST_CODE"; exit 1; }
-            echo "$fn : CORS 204, session absente 401"
+            code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,apikey,content-type' "$SUPABASE_URL/functions/v1/$fn")"
+            test "$code" = "204" || { cat /tmp/out; echo "$fn OPTIONS=$code"; exit 1; }
+            code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' --data '{}' "$SUPABASE_URL/functions/v1/$fn")"
+            test "$code" = "401" || { cat /tmp/out; echo "$fn unauthenticated POST=$code"; exit 1; }
           done
-          for fn in public-list-announcements daily-exercise-list; do
-            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \
-              -H 'Origin: https://ls-psychopeda27.github.io' \
-              -H 'Access-Control-Request-Method: GET' \
-              -H 'Access-Control-Request-Headers: apikey,authorization' \
-              "$SUPABASE_URL/functions/v1/$fn")"
-            test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
-          done
-          PUBLIC_CODE="$(curl -sS -o /tmp/public.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/public-list-announcements")"
-          test "$PUBLIC_CODE" = "200" || { cat /tmp/public.txt; echo "public-list-announcements GET=$PUBLIC_CODE"; exit 1; }
-          EXERCISE_CODE="$(curl -sS -o /tmp/exercise.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-list")"
-          test "$EXERCISE_CODE" = "401" || { cat /tmp/exercise.txt; echo "daily-exercise-list unauthenticated GET=$EXERCISE_CODE"; exit 1; }
-          echo "public-list-announcements : GET public 200"
-          echo "daily-exercise-list : GET sans session 401"
+
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/public-list-announcements")"
+          test "$code" = "200" || { cat /tmp/out; echo "announcements GET=$code"; exit 1; }
+
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: apikey' "$SUPABASE_URL/functions/v1/daily-exercise-visitor")"
+          test "$code" = "204" || { cat /tmp/out; echo "visitor OPTIONS=$code"; exit 1; }
+          code="$(curl -sS -o /tmp/visitor.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-visitor")"
+          test "$code" = "200" || { cat /tmp/visitor.json; echo "visitor GET=$code"; exit 1; }
+          VISITOR_TOKEN="$(python -c 'import json; print(json.load(open("/tmp/visitor.json"))["visitor_token"])')"
+          test -n "$VISITOR_TOKEN"
+
+          code="$(curl -sS -o /tmp/list.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-list")"
+          test "$code" = "200" || { cat /tmp/list.json; echo "daily-exercise-list public GET=$code"; exit 1; }
+          python -c 'import json; d=json.load(open("/tmp/list.json")); assert d.get("ok") is True and isinstance(d.get("exercises"), list)'
 
           for fn in daily-exercise-quota daily-exercise-correction; do
-            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \
-              -H 'Origin: https://ls-psychopeda27.github.io' \
-              -H 'Access-Control-Request-Method: GET' \
-              -H 'Access-Control-Request-Headers: apikey,authorization' \
-              "$SUPABASE_URL/functions/v1/$fn")"
-            test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
+            code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: apikey,x-ls-visitor-token' "$SUPABASE_URL/functions/v1/$fn")"
+            test "$code" = "204" || { cat /tmp/out; echo "$fn OPTIONS=$code"; exit 1; }
           done
-          QUOTA_CODE="$(curl -sS -o /tmp/quota.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
-          test "$QUOTA_CODE" = "401" || { cat /tmp/quota.txt; echo "daily-exercise-quota unauthenticated GET=$QUOTA_CODE"; exit 1; }
-          CORRECTION_CODE="$(curl -sS -o /tmp/correction.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-correction?exercise_id=smoke")"
-          test "$CORRECTION_CODE" = "401" || { cat /tmp/correction.txt; echo "daily-exercise-correction unauthenticated GET=$CORRECTION_CODE"; exit 1; }
-          SUBMIT_CODE="$(curl -sS -o /tmp/submit.txt -w '%{http_code}' -X POST -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' --data '{"exercise_id":"smoke","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000001"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
-          test "$SUBMIT_CODE" = "401" || { cat /tmp/submit.txt; echo "daily-exercise-submit unauthenticated POST=$SUBMIT_CODE"; exit 1; }
-          echo "Daily exercise quota/submit/correction : session requise 401"
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
+          test "$code" = "401" || { cat /tmp/out; echo "quota without visitor identity=$code"; exit 1; }
+          code="$(curl -sS -o /tmp/quota.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-visitor-token: $VISITOR_TOKEN" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
+          test "$code" = "200" || { cat /tmp/quota.json; echo "quota with visitor identity=$code"; exit 1; }
+          python -c 'import json; d=json.load(open("/tmp/quota.json")); assert d.get("ok") is True and "attempts_remaining" in d'
+
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-correction?exercise_id=smoke")"
+          test "$code" = "401" || { cat /tmp/out; echo "correction without identity=$code"; exit 1; }
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' --data '{"exercise_id":"smoke","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000001"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
+          test "$code" = "401" || { cat /tmp/out; echo "submit without identity=$code"; exit 1; }
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-visitor-token: $VISITOR_TOKEN" -H 'Content-Type: application/json' --data '{"exercise_id":"__smoke_nonexistent__","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000002"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
+          test "$code" = "404" || { cat /tmp/out; echo "submit visitor invalid exercise=$code"; exit 1; }
+          echo "Public announcements, visitor issuance, public exercise list, visitor quota and protected candidate/payment routes verified."
