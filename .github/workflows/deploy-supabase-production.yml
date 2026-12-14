@@ -71,6 +71,8 @@ jobs:
             admin-list-service-requests \
             admin-update-service-request \
             dispatch-email-notifications \
+            admin-list-announcements \
+            admin-upsert-announcement \
             public-list-announcements \
             daily-exercise-list \
             daily-exercise-quota \
@@ -84,5 +86,5 @@ jobs:
           done
       - name: Résumé
         run: |
-          echo "Les treize Edge Functions ont été envoyées au projet Supabase PRODUCTION."
+          echo "Les quinze Edge Functions ont été envoyées au projet Supabase PRODUCTION."
           echo "Les secrets runtime (SUPABASE_SECRET_KEYS, RESEND_API_KEY, RESEND_FROM_EMAIL) doivent être configurés séparément dans Supabase."
