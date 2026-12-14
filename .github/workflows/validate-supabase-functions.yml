@@ -14,7 +14,9 @@ on:
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
+      - "site/public-exercises.js"
       - ".github/workflows/validate-supabase-functions.yml"
+      - ".github/workflows/deploy-supabase-production.yml"
   workflow_dispatch:
 
 permissions:
