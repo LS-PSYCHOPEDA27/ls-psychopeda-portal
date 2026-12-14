@@ -25,3 +25,5 @@ jobs:
           done
       - name: Vérifier la logique front-end
         run: node --check site/public-exercises.js
+
+# Validation workflow activated on branch push.
