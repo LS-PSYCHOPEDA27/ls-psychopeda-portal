@@ -1,0 +1,27 @@
+name: Vérifier les exercices anonymes TEST
+on:
+  push:
+    branches: [feature/anonymous-daily-exercises]
+    paths:
+      - "supabase/functions/daily-exercise-*/**"
+      - "site/public-exercises.js"
+      - ".github/workflows/test-anonymous-visitors.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier les cinq fonctions
+        run: |
+          set -euo pipefail
+          for fn in daily-exercise-visitor daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+            deno check "supabase/functions/$fn/index.ts"
+          done
+      - name: Vérifier la logique front-end
+        run: node --check site/public-exercises.js
