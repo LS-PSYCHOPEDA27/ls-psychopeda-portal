@@ -31,6 +31,23 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Secret SUPABASE_ACCESS_TOKEN absent"; exit 1; }
           supabase projects list
 
+      - name: Contrôle strict du périmètre de déploiement
+        shell: bash
+        run: |
+          set -euo pipefail
+          functions=(
+            submit-service-request
+            candidate-list-service-requests
+            admin-list-service-requests
+            admin-update-service-request
+            dispatch-email-notifications
+          )
+          for fn in "${functions[@]}"; do
+            test -f "supabase/functions/$fn/index.ts" || { echo "Source absente : supabase/functions/$fn/index.ts"; exit 1; }
+          done
+          echo "Périmètre autorisé : ${#functions[@]} fonctions explicitement listées."
+          echo "Aucune découverte automatique ni déploiement global des fonctions actives."
+
       - name: Déployer les fonctions de production
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -49,5 +66,5 @@ jobs:
 
       - name: Résumé
         run: |
-          echo "Les cinq Edge Functions ont été envoyées au projet Supabase PRODUCTION."
+          echo "Déploiement terminé pour les cinq fonctions explicitement autorisées uniquement."
           echo "Les secrets runtime (SUPABASE_SECRET_KEYS, RESEND_API_KEY, RESEND_FROM_EMAIL) doivent être configurés séparément dans Supabase."
