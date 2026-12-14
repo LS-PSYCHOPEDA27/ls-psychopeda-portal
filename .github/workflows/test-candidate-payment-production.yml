@@ -9,6 +9,9 @@ on:
       - "supabase/functions/admin-verify-payment/**"
       - "supabase/functions/public-list-announcements/**"
       - "supabase/functions/daily-exercise-list/**"
+      - "supabase/functions/daily-exercise-quota/**"
+      - "supabase/functions/daily-exercise-submit/**"
+      - "supabase/functions/daily-exercise-correction/**"
       - "site/public-exercises.js"
       - "supabase/migrations/**"
       - ".github/workflows/test-candidate-payment-production.yml"
@@ -25,7 +28,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Vérifier les cinq fonctions
+      - name: Vérifier les huit fonctions
         run: |
           set -euo pipefail
           deno check supabase/functions/submit-diagnostic/index.ts
@@ -33,6 +36,9 @@ jobs:
           deno check supabase/functions/admin-verify-payment/index.ts
           deno check supabase/functions/public-list-announcements/index.ts
           deno check supabase/functions/daily-exercise-list/index.ts
+          deno check supabase/functions/daily-exercise-quota/index.ts
+          deno check supabase/functions/daily-exercise-submit/index.ts
+          deno check supabase/functions/daily-exercise-correction/index.ts
       - name: Contrôler CORS et refus des requêtes sans session
         shell: bash
         run: |
@@ -69,3 +75,19 @@ jobs:
           test "$EXERCISE_CODE" = "401" || { cat /tmp/exercise.txt; echo "daily-exercise-list unauthenticated GET=$EXERCISE_CODE"; exit 1; }
           echo "public-list-announcements : GET public 200"
           echo "daily-exercise-list : GET sans session 401"
+
+          for fn in daily-exercise-quota daily-exercise-correction; do
+            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \
+              -H 'Origin: https://ls-psychopeda27.github.io' \
+              -H 'Access-Control-Request-Method: GET' \
+              -H 'Access-Control-Request-Headers: apikey,authorization' \
+              "$SUPABASE_URL/functions/v1/$fn")"
+            test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
+          done
+          QUOTA_CODE="$(curl -sS -o /tmp/quota.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
+          test "$QUOTA_CODE" = "401" || { cat /tmp/quota.txt; echo "daily-exercise-quota unauthenticated GET=$QUOTA_CODE"; exit 1; }
+          CORRECTION_CODE="$(curl -sS -o /tmp/correction.txt -w '%{http_code}' -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-correction?exercise_id=smoke")"
+          test "$CORRECTION_CODE" = "401" || { cat /tmp/correction.txt; echo "daily-exercise-correction unauthenticated GET=$CORRECTION_CODE"; exit 1; }
+          SUBMIT_CODE="$(curl -sS -o /tmp/submit.txt -w '%{http_code}' -X POST -H 'Origin: https://ls-psychopeda27.github.io' -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' --data '{"exercise_id":"smoke","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000001"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
+          test "$SUBMIT_CODE" = "401" || { cat /tmp/submit.txt; echo "daily-exercise-submit unauthenticated POST=$SUBMIT_CODE"; exit 1; }
+          echo "Daily exercise quota/submit/correction : session requise 401"
