@@ -26,8 +26,9 @@
   }
   function updateSubmitButtons(){list.querySelectorAll('[data-exercise-submit]').forEach(button=>{button.disabled=!accessToken||attemptsRemaining===null||attemptsRemaining===0;});}
   async function loadExercises(){
+    if(!accessToken){list.replaceChildren(node('p','note','Connectez-vous à votre espace candidat pour consulter les exercices.'));return;}
     try{
-      const r=await fetch(edge('daily-exercise-list'),{headers:{apikey:config.publishableKey}}),data=await r.json().catch(()=>({}));
+      const r=await fetch(edge('daily-exercise-list'),{headers:{apikey:config.publishableKey,Authorization:`Bearer ${accessToken}`}}),data=await r.json().catch(()=>({}));
       if(!r.ok||!data.ok)throw new Error(data.error||'Exercices indisponibles.');
       list.replaceChildren();
       if(!data.exercises?.length){list.append(node('p','note','Aucun exercice n’a encore été publié pour aujourd’hui.'));return;}
@@ -59,6 +60,6 @@
       updateSubmitButtons();
     }catch(error){list.replaceChildren(node('p','note',error.message||'Les exercices du jour sont indisponibles.'));}
   }
-  if(client)client.auth.onAuthStateChange((_event,session)=>{accessToken=session?.access_token||null;if(accessToken)refreshQuota();else{attemptsRemaining=null;status('exerciseQuotaStatus','Connexion requise pour consulter vos essais gratuits.');}updateSubmitButtons();});
-  loadExercises();refreshSession();
+  if(client)client.auth.onAuthStateChange((_event,session)=>{accessToken=session?.access_token||null;if(accessToken){refreshQuota();loadExercises();}else{attemptsRemaining=null;status('exerciseQuotaStatus','Connexion requise pour consulter vos essais gratuits.');list.replaceChildren(node('p','note','Connectez-vous à votre espace candidat pour consulter les exercices.'));}updateSubmitButtons();});
+  refreshSession().then(()=>{if(accessToken)loadExercises();});
 })();
