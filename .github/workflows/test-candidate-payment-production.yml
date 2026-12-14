@@ -56,10 +56,10 @@ jobs:
             echo "$fn : CORS 204, session absente 401"
           done
           for fn in public-list-announcements daily-exercise-list; do
-            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \\
-              -H 'Origin: https://ls-psychopeda27.github.io' \\
-              -H 'Access-Control-Request-Method: GET' \\
-              -H 'Access-Control-Request-Headers: apikey,authorization' \\
+            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \
+              -H 'Origin: https://ls-psychopeda27.github.io' \
+              -H 'Access-Control-Request-Method: GET' \
+              -H 'Access-Control-Request-Headers: apikey,authorization' \
               "$SUPABASE_URL/functions/v1/$fn")"
             test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
           done
