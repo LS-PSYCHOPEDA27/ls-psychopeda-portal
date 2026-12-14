@@ -1,0 +1,52 @@
+name: Vérifier les fonctions de paiement PRODUCTION
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/submit-diagnostic/**"
+      - "supabase/functions/submit-manual-payment/**"
+      - "supabase/functions/admin-verify-payment/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/test-candidate-payment-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier les trois fonctions
+        run: |
+          set -euo pipefail
+          deno check supabase/functions/submit-diagnostic/index.ts
+          deno check supabase/functions/submit-manual-payment/index.ts
+          deno check supabase/functions/admin-verify-payment/index.ts
+      - name: Contrôler CORS et refus des requêtes sans session
+        shell: bash
+        run: |
+          set -euo pipefail
+          SUPABASE_URL="https://gsjuduwnqnrpaxrekiwc.supabase.co"
+          PUBLIC_KEY="$(sed -n 's/.*"publishableKey": "\([^"]*\)".*/\1/p' site/candidate-config.js)"
+          test -n "$PUBLIC_KEY"
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment; do
+            OPTIONS_CODE="$(curl -sS -o /tmp/options.txt -w '%{http_code}' -X OPTIONS \
+              -H 'Origin: https://ls-psychopeda27.github.io' \
+              -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: authorization,apikey,content-type' \
+              "$SUPABASE_URL/functions/v1/$fn")"
+            test "$OPTIONS_CODE" = "204" || { cat /tmp/options.txt; echo "$fn OPTIONS=$OPTIONS_CODE"; exit 1; }
+            POST_CODE="$(curl -sS -o /tmp/post.txt -w '%{http_code}' -X POST \
+              -H 'Origin: https://ls-psychopeda27.github.io' \
+              -H "apikey: $PUBLIC_KEY" \
+              -H 'Content-Type: application/json' \
+              --data '{}' "$SUPABASE_URL/functions/v1/$fn")"
+            test "$POST_CODE" = "401" || { cat /tmp/post.txt; echo "$fn unauthenticated POST=$POST_CODE"; exit 1; }
+            echo "$fn : CORS 204, session absente 401"
+          done
