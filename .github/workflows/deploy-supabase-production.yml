@@ -40,9 +40,11 @@ jobs:
           for fn in \
             submit-service-request \
             candidate-list-service-requests \
+            candidate-portal-api \
             admin-list-service-requests \
             admin-update-service-request \
             dispatch-email-notifications \
+            public-list-announcements \
             daily-exercise-list \
             daily-exercise-quota \
             daily-exercise-submit \
@@ -50,10 +52,11 @@ jobs:
             admin-list-daily-exercises \
             admin-upsert-daily-exercise
           do
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+            # Keep the production gateway setting: each function enforces its own access rules.
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
 
       - name: Résumé
         run: |
-          echo "Les onze Edge Functions ont été envoyées au projet Supabase PRODUCTION."
+          echo "Les treize Edge Functions ont été envoyées au projet Supabase PRODUCTION."
           echo "Les secrets runtime (SUPABASE_SECRET_KEYS, RESEND_API_KEY, RESEND_FROM_EMAIL) doivent être configurés séparément dans Supabase."
