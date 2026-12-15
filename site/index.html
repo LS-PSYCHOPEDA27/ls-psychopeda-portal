@@ -197,6 +197,23 @@ footer{color:#a0a8b2}
 .public-pricing-foot p{margin:0;color:#d4e1d8;font-size:13px;max-width:760px}
 .public-pricing-foot .btn{flex-shrink:0;margin:0}
 .public-pricing-conditions{margin:15px 0 0;color:#aeb8c2;font-size:11px;line-height:1.6}
+
+.payment-contacts{margin-top:20px;padding:clamp(18px,3vw,26px);border-radius:20px;border:1px solid rgba(255,145,75,.5);background:linear-gradient(135deg,rgba(255,116,23,.12),rgba(13,107,60,.16))}
+.payment-contacts-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+.payment-contacts-heading h3{margin:0;color:#fff;font-size:clamp(20px,2.5vw,26px)}
+.payment-contacts-heading p:not(.eyebrow){margin:7px 0 0;color:#c8d1d8;font-size:13px}
+.payment-contacts-tag{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:rgba(255,116,23,.16);border:1px solid rgba(255,145,75,.38);color:#ffbf91;font-size:11px;font-weight:900;letter-spacing:.5px}
+.payment-contacts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.payment-contact-card{padding:18px;border-radius:15px;background:rgba(8,13,18,.72);border:1px solid rgba(255,255,255,.13)}
+.payment-contact-card p{margin:0;color:#f6b27c;font-size:12px;font-weight:900;letter-spacing:.4px}
+.payment-contact-card strong{display:block;margin:9px 0 3px;color:#fff;font-size:clamp(24px,3vw,32px);font-weight:950;letter-spacing:.2px}
+.payment-contact-card span{color:#c2c8d0;font-size:12px}
+.payment-proof{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:13px;padding:15px 17px;border-radius:14px;background:rgba(13,107,60,.24);border:1px solid rgba(100,220,145,.25)}
+.payment-proof p{margin:0;color:#dce8df;font-size:13px;line-height:1.55}
+.payment-proof a{flex-shrink:0;color:#fff;background:#0d6b3c;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:10px 15px;text-decoration:none;font-weight:900}
+.payment-contacts-note{margin:12px 0 0;color:#d0d7de;font-size:12px}
+@media(max-width:620px){.payment-contacts-heading{display:block}.payment-contacts-tag{margin-top:12px}.payment-contacts-grid{grid-template-columns:1fr}.payment-proof{display:block}.payment-proof a{display:inline-block;margin-top:10px}}
+
 @media(max-width:1000px){.public-pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.public-pricing-head{display:block}.public-pricing-grid{grid-template-columns:1fr}.public-pricing-foot{display:block}.public-pricing-foot .btn{margin-top:14px}.public-price-card{padding:19px}}
 
@@ -477,6 +494,34 @@ footer{color:#a0a8b2}
       <span class="tag">Activation à confirmer</span>
     </article>
   </div>
+
+  <section class="payment-contacts" id="paiements" aria-labelledby="paymentContactsTitle">
+    <div class="payment-contacts-heading">
+      <div>
+        <p class="eyebrow">RÈGLEMENT DES FRAIS</p>
+        <h3 id="paymentContactsTitle">COORDONNÉES OFFICIELLES DE DÉPÔT</h3>
+        <p>Choisissez le numéro correspondant au réseau de paiement utilisé.</p>
+      </div>
+      <span class="payment-contacts-tag">DÉPÔTS OFFICIELS</span>
+    </div>
+    <div class="payment-contacts-grid">
+      <article class="payment-contact-card">
+        <p>ORANGE MONEY / WAVE</p>
+        <strong>07 08 61 31 75</strong>
+        <span>Pour les dépôts Orange Money et Wave.</span>
+      </article>
+      <article class="payment-contact-card">
+        <p>MTN MOBILE MONEY (MOMO) / WAVE</p>
+        <strong>05 86 45 63 53</strong>
+        <span>Pour les dépôts MTN MoMo et Wave.</span>
+      </article>
+    </div>
+    <div class="payment-proof">
+      <p><b>ENVOI DE LA PREUVE ET CONTACT WHATSAPP</b><br>Après le dépôt, transmettez votre preuve à notre WhatsApp officiel.</p>
+      <a href="https://wa.me/2250708613175" rel="noopener" target="_blank">07 08 61 31 75 ↗</a>
+    </div>
+    <p class="payment-contacts-note">Un dépôt n'est validé qu'après vérification par l'administration.</p>
+  </section>
   <div class="public-pricing-foot">
     <p><b>Prêt à commencer ?</b><br>Écrivez à l'équipe LS-PSYCHOPEDA pour confirmer votre parcours, les disponibilités et les modalités de règlement. Toute validation de paiement reste soumise à la vérification de votre dossier.</p>
     <a class="btn" href="https://wa.me/2250708613175?text=Bonjour%20LS-PSYCHOPEDA%2C%20j%27ai%20consult%C3%A9%20vos%20tarifs.%20Je%20souhaite%20confirmer%20ma%20prestation%20et%20les%20modalit%C3%A9s%20d%27inscription." rel="noopener" target="_blank">Choisir ma prestation ↗</a>
