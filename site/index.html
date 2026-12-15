@@ -346,7 +346,7 @@ footer{color:#a0a8b2}
   <p>Choisissez votre prestation, renseignez votre profil et transmettez votre demande. La Direction l’examinera et vous communiquera les prochaines étapes. L’envoi de ce formulaire ne crée pas encore un compte candidat et ne confirme aucun paiement ni validation du dossier. Cette demande administrative est facultative et n’est pas une condition préalable à la création libre d’un compte candidat par e-mail.</p>
   <form id="publicServiceRequestForm">
     <div class="form-grid">
-      <div><label for="publicServiceType">Votre demande</label><select id="publicServiceType" required><option value="registration">Demande d’inscription — 2 000 F CFA</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="premium_guide">Guide Premium — 5 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — 1 000 F CFA (15 places offertes sous réserve)</option><option value="coffre_fort">Coffre-fort Premium — 1 000 F CFA</option></select></div>
+      <div><label for="publicServiceType">Votre demande</label><select id="publicServiceType" required><option value="registration">Demande d’inscription — 2 000 F CFA</option><option value="plan_cadenas">PLAN-CADENAS — 1 000 F CFA</option><option value="premium_guide">Guide Premium — 5 000 F CFA</option><option value="moteur_urgence">Moteur d’urgence — demande de place (1 000 F CFA)</option><option value="coffre_fort">Coffre-fort Premium — 1 000 F CFA</option></select></div>
       <div><label for="publicFullName">Nom et prénoms</label><input id="publicFullName" maxlength="160" required autocomplete="name"></div>
       
       <div><label for="publicEmail">Adresse e-mail (obligatoire)</label><input id="publicEmail" type="email" maxlength="254" required autocomplete="email"></div>
@@ -398,7 +398,7 @@ footer{color:#a0a8b2}
 <div class="icon">⚡</div><h3>Moteur d'urgence</h3>
 <p>Préparation intensive et accompagnement pour les candidats aux concours ciblés, selon les places disponibles.</p>
 <a class="btn service-validation" href="#demande-inscription" data-select-service="moteur_urgence">Demander une place →</a>
-<div class="urgent">⚠ Places limitées — disponibilité à confirmer</div>
+<p class="note">Pour demander une place, utilisez le formulaire. L’équipe vous répondra avec les conditions de la session et la disponibilité réelle avant tout règlement.</p>
 </article>
 <article class="card" id="ressources">
 <div class="icon">▤</div><h3>Hub de ressources</h3>
@@ -468,30 +468,30 @@ footer{color:#a0a8b2}
       <p>Un cadre pour organiser vos révisions, fixer vos objectifs et structurer votre progression.</p>
       <strong class="public-price-amount">1 000 F CFA</strong>
       <span class="public-price-caption">Accès sur demande</span>
-      <div class="public-price-detail">Les modalités d'accompagnement sont précisées avant confirmation.</div>
+      <div class="public-price-detail">Inclus : structuration du programme de révision et définition des objectifs de travail. Faites votre demande dans le formulaire ; l’équipe vous communiquera les modalités de suivi avant règlement.</div><a class="btn ghost" href="#demande-inscription" data-select-service="plan_cadenas">Demander PLAN-CADENAS</a>
     </article>
     <article class="public-price-card">
       <h3>Guides Premium</h3>
       <p>Des supports pédagogiques complémentaires pour renforcer votre préparation.</p>
       <strong class="public-price-amount">5 000 F CFA</strong>
       <span class="public-price-caption">Tarif des guides Premium</span>
-      <div class="public-price-detail">Disponibilité des titres et modalités de remise à confirmer auprès de l'équipe.</div>
+      <div class="public-price-detail">Supports pédagogiques complémentaires. Demandez le catalogue des titres et les modalités de remise dans le formulaire ; l’équipe vous répondra avant tout règlement.</div><a class="btn ghost" href="#demande-inscription" data-select-service="premium_guide">Demander le catalogue</a>
     </article>
     <article class="public-price-card">
       <h3>Moteur d'urgence</h3>
       <p>Accompagnement intensif selon les places et les conditions de la session.</p>
       <strong class="public-price-amount">1 000 F CFA</strong>
-      <span class="public-price-caption">Tarif annoncé · disponibilité à confirmer</span>
-      <div class="public-price-detail">Demandez confirmation des places et des conditions avant tout règlement.</div>
-      <span class="tag">Sur demande</span>
+      <span class="public-price-caption">Demande de place · 1 000 F CFA</span>
+      <div class="public-price-detail">Accompagnement intensif pour la préparation ciblée. Envoyez votre demande ; l’équipe vous communiquera la session, les places réellement ouvertes et les conditions avant tout règlement. Aucune place n’est réservée avant validation.</div>
+      <a class="btn ghost" href="#demande-inscription" data-select-service="moteur_urgence">Demander une place</a>
     </article>
     <article class="public-price-card">
       <h3>Coffre-fort Premium</h3>
-      <p>Accès aux ressources réservées, selon les conditions d'ouverture du service.</p>
+      <p>Accès aux ressources pédagogiques réservées aux bénéficiaires du service.</p>
       <strong class="public-price-amount">1 000 F CFA</strong>
-      <span class="public-price-caption">Tarif annoncé · activation à confirmer</span>
-      <div class="public-price-detail">L'accès et les ressources disponibles doivent être confirmés par l'équipe avant paiement.</div>
-      <span class="tag">Activation à confirmer</span>
+      <span class="public-price-caption">Demande d’accès · 1 000 F CFA</span>
+      <div class="public-price-detail">Envoyez votre demande d’accès via le formulaire. L’équipe vous indiquera les ressources incluses, les modalités d’activation et la procédure de règlement avant toute activation.</div>
+      <a class="btn ghost" href="#demande-inscription" data-select-service="coffre_fort">Demander l’accès</a>
     </article>
   </div>
 
