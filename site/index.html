@@ -226,6 +226,36 @@ footer{color:#a0a8b2}
 .newsroom-feed{padding:20px;border-radius:19px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);min-width:0}.newsroom-feed-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:13px}.newsroom-feed-head h3{margin:0;font-size:20px}.newsroom-count{font-size:11px;color:#aeb8c2}.newsroom-list{display:grid;gap:10px;max-height:390px;overflow:auto}.newsroom-item{padding:13px 14px;border-radius:13px;background:#202936;border:1px solid rgba(255,255,255,.08)}.newsroom-item h4{margin:0 0 5px;font-size:14px}.newsroom-item p{margin:0;color:#c0c9d2;font-size:12px;line-height:1.55;white-space:pre-wrap}.newsroom-item small{display:block;margin-top:8px;color:#ffb27d;font-size:10px}.newsroom-foot{margin:15px 0 0;color:#9faab5;font-size:11px;line-height:1.6}
 @media(max-width:760px){.newsroom-masthead{display:block}.newsroom-live{margin-top:14px}.newsroom-layout{grid-template-columns:1fr}.newsroom-lead{min-height:190px}.newsroom-ticker{align-items:flex-start;flex-direction:column;gap:5px}.newsroom-feed{padding:15px}}
 
+
+/* Refonte visuelle du journal : lecture claire, cartes aérées, couleurs de la marque */
+.newsroom{position:relative;overflow:hidden;background:linear-gradient(145deg,#111b24,#17242b 68%,#102b20);border:1px solid rgba(255,255,255,.12);border-top:4px solid transparent;border-image:linear-gradient(90deg,#ff6b00 0 33.33%,#fff 33.33% 66.66%,#168447 66.66% 100%) 1}
+.newsroom-masthead{align-items:center}
+.newsroom-masthead .eyebrow{color:#ff9a52}
+.newsroom-live{background:rgba(255,107,0,.08);border-color:rgba(255,107,0,.5);color:#ffd0ad}
+.newsroom-ticker{background:linear-gradient(100deg,#ff6b00,#d94e00);border:0;box-shadow:0 8px 22px rgba(255,107,0,.16)}
+.newsroom-ticker strong{color:#fff}
+.newsroom-layout{grid-template-columns:1fr;gap:16px}
+.newsroom-lead{min-height:0;padding:clamp(22px,4vw,34px);position:relative;background:linear-gradient(115deg,#0b5835,#10442f 62%,#17352b);border:1px solid rgba(117,226,160,.28);border-left:5px solid #ff6b00}
+.newsroom-lead:after{content:"À LA UNE";position:absolute;right:22px;top:22px;padding:7px 11px;border-radius:99px;background:#fff;color:#0b5835;font-size:10px;font-weight:900;letter-spacing:1px}
+.newsroom-lead .newsroom-kicker{color:#ffc18e}
+.newsroom-lead h3{max-width:850px;margin:13px 0 10px;font-size:clamp(24px,3.2vw,36px);line-height:1.15}
+.newsroom-lead p{max-width:850px;font-size:14px;line-height:1.75}
+.newsroom-lead small{display:inline-block;margin-top:16px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.1);color:#fff;font-size:11px}
+.newsroom-feed{padding:clamp(16px,3vw,24px);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12)}
+.newsroom-feed-head{align-items:center;margin-bottom:18px}
+.newsroom-feed-head .eyebrow{color:#ff9a52}
+.newsroom-feed-head h3{font-size:clamp(20px,2.5vw,26px)}
+.newsroom-count{padding:6px 10px;border-radius:99px;background:rgba(22,132,71,.2);color:#b9efce}
+.newsroom-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;max-height:none;overflow:visible}
+.newsroom-item{min-width:0;min-height:155px;padding:17px;background:linear-gradient(145deg,#fff,#f3f6f4);border:1px solid rgba(255,255,255,.65);border-top:3px solid #168447;border-radius:14px;color:#17232b;box-shadow:0 8px 20px rgba(0,0,0,.12);transition:transform .18s ease,box-shadow .18s ease}
+.newsroom-item:hover{transform:translateY(-3px);box-shadow:0 13px 26px rgba(0,0,0,.2)}
+.newsroom-item h4{font-size:15px;line-height:1.4;color:#123c2a}
+.newsroom-item p{margin-top:8px;color:#46545c;font-size:13px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.newsroom-item small{margin-top:12px;color:#d95b0b;font-weight:800}
+.newsroom-foot{padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+@media(max-width:900px){.newsroom-layout{grid-template-columns:1fr}.newsroom-lead{min-height:0}.newsroom-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.newsroom-item{transition:none}.newsroom-item:hover{transform:none}}
+
 /* Besoins prioritaires : quatre groupes de concours, adaptés au mobile */
 .exam-summary{margin:30px 0;padding:clamp(20px,4vw,36px);border:1px solid rgba(255,145,75,.3);border-radius:25px;background:linear-gradient(135deg,#17222b,#17271f)}
 .exam-summary h2{margin:0;font-size:clamp(23px,3vw,31px)}
