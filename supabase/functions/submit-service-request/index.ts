@@ -180,8 +180,16 @@ Deno.serve(async (req: Request) => {
       throw new Error("EMAIL_NOTIFICATION_QUEUE_FAILED");
     }
     const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
-    const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: "{}" });
-    if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
+    try {
+      const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: "{}"
+      });
+      if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
+    } catch (dispatchError) {
+      console.warn("email dispatcher unreachable; notification remains queued", dispatchError instanceof Error ? dispatchError.message : "UNKNOWN");
+    }
     if (row.service_type === "moteur_urgence") {
       try {
         const now = encodeURIComponent(new Date().toISOString());
