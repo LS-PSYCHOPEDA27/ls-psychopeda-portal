@@ -95,7 +95,7 @@ function safeDate(value) {
 }
 
 
-async function loadDashboard(user) {
+async function renderDashboard(user) {
   currentUser = user;
   showDashboard(true);
   status('dashboardStatus', 'Lecture de votre dossier et de vos informations…');
@@ -245,6 +245,27 @@ async function loadDashboard(user) {
   await loadCandidatePaymentAdjustments();
 }
 
+// Évite les doubles chargements concurrents du tableau de bord après Auth.
+let dashboardLoadPromise = null;
+let dashboardLoadUserId = null;
+async function loadDashboard(user) {
+  if (!user?.id || !client) return;
+  if (dashboardLoadPromise && dashboardLoadUserId === user.id) return dashboardLoadPromise;
+  if (currentUser?.id === user.id && !$('dashboard').classList.contains('hidden')) return;
+  dashboardLoadUserId = user.id;
+  dashboardLoadPromise = (async () => {
+    try { await renderDashboard(user); }
+    catch (error) {
+      console.error('LS-PSYCHOPEDA candidate dashboard load failed:', error);
+      currentUser = user;
+      showDashboard(true);
+      status('dashboardStatus', 'Votre compte est connecté, mais certaines informations ne peuvent pas être chargées. Actualisez la page ou contactez la Direction si le problème persiste.', 'error');
+    }
+  })();
+  try { await dashboardLoadPromise; }
+  finally { dashboardLoadPromise = null; dashboardLoadUserId = null; }
+}
+
 async function loadCandidateAnnouncements() {
   const box=$('announcementList');if(!box||!client)return;
   const now=new Date().toISOString();
@@ -255,25 +276,34 @@ async function loadCandidateAnnouncements() {
   for(const announcement of result.data){const card=node('article','item');card.append(node('strong','',announcement.title));card.append(node('p','',announcement.body));card.append(node('small','muted',`Publié le ${safeDate(announcement.publish_at)}`));box.append(card);}
 }
 
-async function refreshSession() {
-  if (!client) {
-    status('loginStatus', 'Aucun environnement explicitement autorisé n’est configuré. Aucune connexion distante ne sera tentée.', 'error');
-    return;
-  }
-  const { data, error } = await client.auth.getUser();
-  if (error) return;
-  if (data?.user) await loadDashboard(data.user);
+function showAuthRedirectError() {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const code = query.get('error_code') || hash.get('error_code') || '';
+  const description = query.get('error_description') || hash.get('error_description') || '';
+  if (!code && !description) return;
+  const normalized = `${code} ${description}`.toLowerCase();
+  let message = 'Le lien reçu par e-mail est invalide ou a expiré. Demandez un nouvel e-mail puis ouvrez le lien le plus récent.';
+  if (normalized.includes('otp_expired') || normalized.includes('expired')) message = 'Ce lien de confirmation a expiré ou a déjà été utilisé. Demandez un nouvel e-mail de confirmation.';
+  else if (normalized.includes('access_denied') || normalized.includes('not authorized')) message = 'La confirmation a été refusée. Vérifiez que vous utilisez le lien envoyé à votre adresse e-mail.';
+  else if (normalized.includes('flow_state') || normalized.includes('code_verifier')) message = 'La vérification a été interrompue par le navigateur. Rouvrez le lien dans le même navigateur et le même appareil que ceux utilisés pour demander l’e-mail.';
+  status('loginStatus', message, 'error');
+  status('signupStatus', message, 'error');
 }
 
 function authErrorMessage(error) {
-  const message=String(error?.message||'').toLowerCase();
-  if(message.includes('already registered')||message.includes('already been registered')||message.includes('user already exists')) return 'Cette adresse e-mail possède déjà un compte. Connectez-vous ou utilisez « Mot de passe oublié ».';
-  if(message.includes('password')&&(message.includes('least')||message.includes('short')||message.includes('weak'))) return 'Le mot de passe est trop court ou trop simple. Choisissez au moins 8 caractères.';
-  if(message.includes('invalid login credentials')||message.includes('invalid_credentials')) return 'Adresse e-mail ou mot de passe incorrect.';
-  if(message.includes('email not confirmed')||message.includes('email_not_confirmed')) return 'Votre adresse e-mail n’est pas encore confirmée. Ouvrez le message de confirmation ou demandez un nouvel envoi.';
-  if(message.includes('rate limit')||message.includes('too many')) return 'Trop de tentatives. Patientez quelques minutes avant de recommencer.';
-  if(message.includes('invalid email')) return 'L’adresse e-mail saisie n’est pas valide.';
-  return 'Une erreur est survenue. Vérifiez les informations saisies puis réessayez.';
+  const message = String(error?.message || error?.code || '').toLowerCase();
+  if (message.includes('already registered') || message.includes('already been registered') || message.includes('user already exists')) return 'Cette adresse e-mail possède déjà un compte. Connectez-vous ou utilisez « Mot de passe oublié ».';
+  if (message.includes('email not confirmed') || message.includes('email_not_confirmed')) return 'Votre adresse e-mail n’est pas encore confirmée. Ouvrez le message reçu ou demandez un nouvel e-mail de confirmation.';
+  if (message.includes('invalid login credentials') || message.includes('invalid_credentials')) return 'Adresse e-mail ou mot de passe incorrect.';
+  if (message.includes('otp_expired') || message.includes('token has expired') || message.includes('expired')) return 'Le lien de confirmation a expiré ou a déjà été utilisé. Demandez un nouvel e-mail.';
+  if (message.includes('code verifier') || message.includes('flow state') || message.includes('flow_state')) return 'La vérification du lien a été interrompue. Ouvrez le dernier e-mail dans le même navigateur et sur le même appareil.';
+  if (message.includes('redirect') && (message.includes('not allowed') || message.includes('allow list'))) return 'L’adresse de retour n’est pas autorisée dans la configuration de sécurité. Contactez la Direction.';
+  if (message.includes('rate limit') || message.includes('too many') || message.includes('over_email_send_rate_limit')) return 'Trop de demandes ont été effectuées. Patientez quelques minutes avant de réessayer.';
+  if (message.includes('password') && (message.includes('least') || message.includes('short') || message.includes('weak'))) return 'Le mot de passe est trop court ou trop simple. Choisissez au moins 8 caractères.';
+  if (message.includes('invalid email') || message.includes('email_address_invalid')) return 'L’adresse e-mail saisie n’est pas valide.';
+  if (message.includes('failed to fetch') || message.includes('network') || message.includes('fetch')) return 'Connexion au service momentanément impossible. Vérifiez votre connexion Internet puis réessayez.';
+  return 'Une erreur est survenue pendant l’authentification. Vérifiez les informations puis réessayez. Si le problème persiste, contactez la Direction.';
 }
 const emailRedirectUrl=()=> 'https://ls-psychopeda27.github.io/ls-psychopeda-portal/espace-candidat.html';
 let pendingConfirmationEmail='';
@@ -874,9 +904,27 @@ document.querySelectorAll('[data-tab]').forEach(button => button.addEventListene
   if (selected === 'admin') { loadAdminMetrics(); loadAdminAdjustments(); loadAdminUrgentEngine(); loadAdminHomework(); loadAdminPayments(); loadAdminServiceRequests(); loadAdminDiagnosticRequests(); loadAdminInscriptions(); loadAdminPremiumOptions(); loadAdminAnnouncements(); loadAdminCourses(); loadAdminDailyExercises(); loadAdminSupportTickets(); loadAdminVideos(); }
 }));
 
-if(client) client.auth.onAuthStateChange((event,session)=>{
-  if(event==='PASSWORD_RECOVERY'){$('passwordRecoveryPanel').classList.remove('hidden');$('authPanel').classList.add('hidden');$('dashboard').classList.add('hidden');}
-  if(session?.user&&currentUser?.id!==session.user.id)loadDashboard(session.user);
-  if(!session&&event==='SIGNED_OUT'){currentUser=null;showDashboard(false);}
-});
-refreshSession();
+if (client) {
+  showAuthRedirectError();
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      $('passwordRecoveryPanel').classList.remove('hidden');
+      $('authPanel').classList.add('hidden');
+      $('dashboard').classList.add('hidden');
+      status('passwordRecoveryStatus', 'Choisissez votre nouveau mot de passe.', 'ok');
+      return;
+    }
+    if (session?.user && currentUser?.id !== session.user.id) {
+      // Ne pas attendre le chargement des données dans le callback Auth.
+      window.setTimeout(() => { void loadDashboard(session.user); }, 0);
+    }
+    if (!session && event === 'SIGNED_OUT') {
+      currentUser = null;
+      dashboardLoadPromise = null;
+      dashboardLoadUserId = null;
+      showDashboard(false);
+    }
+  });
+} else {
+  status('loginStatus', 'Service d’authentification indisponible. Rechargez la page officielle ou contactez la Direction.', 'error');
+}
