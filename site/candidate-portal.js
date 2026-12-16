@@ -334,11 +334,14 @@ $('signupForm').addEventListener('submit',async event=>{
     if(error)throw error;
     if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
       pendingConfirmationEmail=email;
-      $('resendConfirmationButton').classList.remove('hidden');
       $('signupPassword').value='';$('signupPassword2').value='';
-      status('signupStatus',data.user.email_confirmed_at
-        ? 'Cette adresse possède déjà un compte confirmé. Connectez-vous au lieu de recréer un compte.'
-        : 'Cette adresse possède déjà un compte non confirmé. Aucun nouvel e-mail ne part automatiquement : utilisez « Renvoyer l’e-mail de confirmation ».', 'error');
+      if(data.user.email_confirmed_at){
+        $('resendConfirmationButton').classList.add('hidden');
+        status('signupStatus','Cette adresse e-mail possède déjà un compte confirmé. Utilisez le formulaire « Connexion » ou « Mot de passe oublié ».','error');
+      }else{
+        $('resendConfirmationButton').classList.remove('hidden');
+        status('signupStatus','Cette adresse e-mail possède déjà un compte non confirmé. Vous pouvez demander un nouvel e-mail de confirmation.','error');
+      }
       return;
     }
     pendingConfirmationEmail=email;
