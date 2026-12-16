@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
+// MODE TEMPORAIRE SANS ENVOI : aucun déclenchement du répartiteur tant que ce garde-fou est présent.
+const EMAIL_DISPATCH_ENABLED = false;
 const ORIGINS = new Set([
   "https://ls-psychopeda27.github.io",
   "http://localhost:4173",
@@ -179,16 +181,14 @@ Deno.serve(async (req: Request) => {
       console.error("service request saved but notification queue failed", await queued.text());
       throw new Error("EMAIL_NOTIFICATION_QUEUE_FAILED");
     }
-    const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
-    try {
-      const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, {
-        method: "POST",
-        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: "{}"
-      });
+    if (EMAIL_DISPATCH_ENABLED) {
+      const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
+      const dispatchHeaders: Record<string, string> = { apikey: key, "Content-Type": "application/json" };
+      if (!key.startsWith("sb_secret_")) dispatchHeaders.Authorization = `Bearer ${key}`;
+      const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: dispatchHeaders, body: "{}" });
       if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
-    } catch (dispatchError) {
-      console.warn("email dispatcher unreachable; notification remains queued", dispatchError instanceof Error ? dispatchError.message : "UNKNOWN");
+    } else {
+      console.info("NO_SEND_MODE: notification persisted as pending; dispatcher not invoked.");
     }
     if (row.service_type === "moteur_urgence") {
       try {
@@ -214,6 +214,7 @@ Deno.serve(async (req: Request) => {
     return response(201, {
       ok: true, reference: row.reference, service: checked.service.label,
       expected_amount: checked.service.amount,
+      email_status: "queued_not_sent",
       message: "Demande enregistrée. La Direction doit encore examiner votre dossier. Cette confirmation ne vaut ni inscription validée ni paiement reçu."
     }, headers);
   } catch (error) {
