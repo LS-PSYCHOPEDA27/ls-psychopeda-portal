@@ -510,6 +510,7 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
   if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) { status('manualPaymentStatus','Format refusé : PDF, PNG ou JPEG de 5 Mo maximum.','error'); return; }
   const button = $('manualPaymentButton'); button.disabled = true; button.textContent = 'Transmission…';
   let uploadedPath = '';
+  let paymentSubmissionStarted = false;
   try {
     const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
     uploadedPath = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
@@ -518,6 +519,7 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     const accessToken = sessionData?.session?.access_token;
     if (sessionError || !accessToken) throw new Error('Votre session a expiré. Reconnectez-vous puis transmettez à nouveau votre justificatif.');
+    paymentSubmissionStarted = true;
     const response = await edgeFetch('submit-manual-payment', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ service_code: manualService.value, amount: manualService.value === 'scolarite' ? Number($('manualAmount').value) : undefined, method: $('manualMethod').value, reference: $('manualReference').value.trim(), proof_path: uploadedPath, ...(manualService.value === 'auscultation' ? { diagnostic_request_id: diagnosticRequestId } : {}), ...(serviceRequestTypes[manualService.value] ? { service_request_id: serviceRequestId } : {}), ...(['inscription','scolarite'].includes(manualService.value) ? { inscription_id: selectedInscriptionId } : {}) })
@@ -530,6 +532,18 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
     await loadCandidateServiceRequests();
     manualService.dispatchEvent(new Event('change'));
   } catch (error) {
+    // Avant l'appel à Supabase, le fichier n'est lié à aucun paiement :
+    // on supprime uniquement l'objet unique téléversé par cette tentative.
+    // Dès que l'appel démarre, la fonction Supabase prend en charge le nettoyage
+    // afin de ne jamais supprimer un justificatif potentiellement enregistré.
+    if (uploadedPath && !paymentSubmissionStarted) {
+      try {
+        const { error: cleanupError } = await client.storage.from(paymentProofBucket).remove([uploadedPath]);
+        if (cleanupError) console.warn('Nettoyage du justificatif non effectué :', cleanupError.message);
+      } catch (cleanupError) {
+        console.warn('Nettoyage du justificatif non effectué :', cleanupError);
+      }
+    }
     status('manualPaymentStatus', error.message === 'UPLOAD_FAILED' ? 'Échec du dépôt du justificatif. Vérifiez le stockage privé et réessayez.' : (error.message || 'Transmission impossible.'), 'error');
   } finally { button.disabled = false; button.textContent = 'Transmettre mon paiement'; }
 });
