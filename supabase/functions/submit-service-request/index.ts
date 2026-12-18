@@ -1,8 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
-// MODE TEMPORAIRE SANS ENVOI : aucun déclenchement du répartiteur tant que ce garde-fou est présent.
-const EMAIL_DISPATCH_ENABLED = false;
+// L’envoi reste désactivé par défaut et ne peut être activé qu’après configuration et vérification de Resend.
+const EMAIL_DISPATCH_ENABLED = Deno.env.get("EMAIL_DISPATCH_ENABLED") === "true";
 const ORIGINS = new Set([
   "https://ls-psychopeda27.github.io",
   "http://localhost:4173",
@@ -183,8 +183,11 @@ Deno.serve(async (req: Request) => {
     }
     if (EMAIL_DISPATCH_ENABLED) {
       const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
-      const dispatchHeaders: Record<string, string> = { apikey: key, "Content-Type": "application/json" };
-      if (!key.startsWith("sb_secret_")) dispatchHeaders.Authorization = `Bearer ${key}`;
+      const dispatchHeaders: Record<string, string> = {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json"
+      };
       const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: dispatchHeaders, body: "{}" });
       if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
     } else {
