@@ -807,12 +807,20 @@ async function loadAdminPremiumOptions() {
     for(const doc of available)select.append(new Option(doc.title,doc.id));
     const grant=node('button','btn','Accorder l’accès');grant.type='button';grant.disabled=!available.length;
     grant.addEventListener('click',async()=>{
-      if(!select.value)return;grant.disabled=true;
-      const {data:session}=await client.auth.getSession();
-      const r=await edgeFetch('admin-grant-premium-access',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({payment_id:payment.id,document_id:select.value})});
-      const out=await r.json().catch(()=>({}));
-      if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Attribution Premium non enregistrée.','error');grant.disabled=false;return;}
-      status('adminPaymentStatus','Accès Premium accordé. Le document apparaîtra dans l’espace candidat après actualisation.','ok');await loadAdminPremiumOptions();
+      if(!select.value)return;
+      if(!window.confirm('Confirmez-vous l’ouverture de ce document Premium pour ce paiement déjà confirmé ?'))return;
+      grant.disabled=true;
+      try{
+        const {data:session,error:sessionError}=await client.auth.getSession();
+        const token=session?.session?.access_token;
+        if(sessionError||!token)throw new Error('Session administrateur expirée. Reconnectez-vous.');
+        const response=await edgeFetch('admin-grant-premium-access',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({payment_id:payment.id,document_id:select.value})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||!result.ok)throw new Error(result.error||'Attribution Premium non enregistrée.');
+        status('adminPaymentStatus','Accès Premium accordé. Le document apparaîtra dans l’espace candidat après actualisation.','ok');
+        await loadAdminPremiumOptions();
+      }catch(error){status('adminPaymentStatus',error?.message||'Attribution non confirmée.','error');}
+      finally{grant.disabled=false;}
     });
     card.append(select,grant);box.append(card);
   }
