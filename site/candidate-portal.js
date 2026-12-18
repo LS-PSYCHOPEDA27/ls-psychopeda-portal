@@ -550,47 +550,98 @@ $('manualPaymentForm').addEventListener('submit', async (event) => {
 
 async function loadAdminPayments() {
   if (!client || !currentUser) return;
-  const box = $('adminPaymentList'); box.replaceChildren(node('p','empty','Chargement des paiements en attente…'));
-  const { data } = await client.auth.getSession();
-  const response = await edgeFetch('admin-list-payments', { headers: { Authorization: `Bearer ${data.session?.access_token || ''}` } });
-  const result = await response.json().catch(() => ({}));
-  box.replaceChildren();
-  if (!response.ok || !result.ok) { box.append(node('p','empty',result.error || 'Accès administrateur refusé.')); return; }
-  if (!result.payments.length) { box.append(node('p','empty','Aucun paiement en attente.')); return; }
-  for (const payment of result.payments) {
-    const card = node('article','item');
-    card.append(node('strong','',`${payment.candidate_name || 'Candidat'} — ${formatCfa(payment.amount)}`));
-    card.append(node('p','small muted',`${payment.service_label || payment.payment_type} · ${payment.method} · Référence : ${payment.reference || '—'}`));
-    if(payment.formation)card.append(node('p','small muted',`Formation : ${payment.formation} · Inscription : ${payment.inscription_status||'—'}`));
-    if(payment.diagnostic_request){const d=payment.diagnostic_request;card.append(node('p','small muted',`Auscultation ${d.reference||''} · ${d.target_exam||''} · Priorité : ${d.priority||''}`));if(d.details)card.append(node('p','small muted',`Précisions : ${d.details}`));}
-    card.append(node('p','small muted',`Téléphone : ${payment.candidate_phone || '—'} · Reçu : ${safeDate(payment.submitted_at)}`));
-    if (payment.proof_path) {
-      const proof = node('button','btn ghost','Consulter le justificatif'); proof.type='button';
-      proof.addEventListener('click', async () => {
-        const proofWindow = window.open('about:blank', '_blank');
-        if (!proofWindow) { status('adminPaymentStatus','Autorisez les fenêtres contextuelles pour consulter le justificatif.','error'); return; }
-        proofWindow.opener = null;
-        const { data: signed, error } = await client.storage.from(paymentProofBucket).createSignedUrl(payment.proof_path, 60);
-        if (error || !signed?.signedUrl) { proofWindow.close(); status('adminPaymentStatus','Impossible d’ouvrir le justificatif. Vérifiez les droits Storage.','error'); return; }
-        proofWindow.location.href = signed.signedUrl;
-      }); card.append(proof);
+  const box = $('adminPaymentList');
+  box.replaceChildren(node('p','empty','Chargement des paiements en attente…'));
+  try {
+    const { data, error: sessionError } = await client.auth.getSession();
+    const token = data?.session?.access_token;
+    if (sessionError || !token) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+    const response = await edgeFetch('admin-list-payments', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const result = await response.json().catch(() => ({}));
+    box.replaceChildren();
+    if (!response.ok || !result.ok) {
+      box.append(node('p','empty',result.error || 'Accès administrateur refusé.'));
+      return;
     }
-    const actions = node('div','actions');
-    for (const decision of ['confirmed','rejected']) {
-      const b = node('button', decision === 'confirmed' ? 'btn' : 'btn ghost', decision === 'confirmed' ? 'Valider le paiement' : 'Rejeter'); b.type='button';
-      b.addEventListener('click', async () => {
-        const reason = decision === 'rejected' ? (window.prompt('Motif du rejet (obligatoire) :') || '').trim() : '';
-        if (decision === 'rejected' && !reason) return;
-        b.disabled = true;
-        const { data: session } = await client.auth.getSession();
-        const r = await edgeFetch('admin-verify-payment', { method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token || ''}`}, body:JSON.stringify({payment_id:payment.id,decision,reason}) });
-        const out = await r.json().catch(()=>({}));
-        if (!r.ok || !out.ok) { status('adminPaymentStatus',out.error || 'Décision non enregistrée.','error'); b.disabled=false; return; }
-        status('adminPaymentStatus',decision === 'confirmed' ? 'Paiement confirmé. Les droits sont recalculés par la base.' : 'Paiement rejeté.','ok');
-        await loadAdminPayments();
-      }); actions.append(b);
+    const payments = Array.isArray(result.payments) ? result.payments : [];
+    if (!payments.length) {
+      box.append(node('p','empty','Aucun paiement en attente.'));
+      return;
     }
-    card.append(actions); box.append(card);
+    for (const payment of payments) {
+      const card = node('article','item');
+      card.append(node('strong','',`${payment.candidate_name || 'Candidat'} — ${formatCfa(payment.amount)}`));
+      card.append(node('p','small muted',`${payment.service_label || payment.payment_type} · ${payment.method} · Référence : ${payment.reference || '—'}`));
+      if (payment.formation) card.append(node('p','small muted',`Formation : ${payment.formation} · Inscription : ${payment.inscription_status || '—'}`));
+      if (payment.diagnostic_request) {
+        const diagnostic = payment.diagnostic_request;
+        card.append(node('p','small muted',`Auscultation ${diagnostic.reference || ''} · ${diagnostic.target_exam || ''} · Priorité : ${diagnostic.priority || ''}`));
+        if (diagnostic.details) card.append(node('p','small muted',`Précisions : ${diagnostic.details}`));
+      }
+      card.append(node('p','small muted',`Téléphone : ${payment.candidate_phone || '—'} · Reçu : ${safeDate(payment.submitted_at)}`));
+      if (payment.proof_path) {
+        const proof = node('button','btn ghost','Consulter le justificatif');
+        proof.type = 'button';
+        proof.addEventListener('click', async () => {
+          const proofWindow = window.open('about:blank', '_blank');
+          if (!proofWindow) {
+            status('adminPaymentStatus','Autorisez les fenêtres contextuelles pour consulter le justificatif.','error');
+            return;
+          }
+          proofWindow.opener = null;
+          proof.disabled = true;
+          try {
+            const { data: signed, error } = await client.storage.from(paymentProofBucket).createSignedUrl(payment.proof_path, 60);
+            if (error || !signed?.signedUrl) throw new Error('Impossible d’ouvrir le justificatif. Vérifiez les droits Storage.');
+            proofWindow.location.href = signed.signedUrl;
+          } catch (error) {
+            proofWindow.close();
+            status('adminPaymentStatus',error?.message || 'Ouverture du justificatif impossible.','error');
+          } finally {
+            proof.disabled = false;
+          }
+        });
+        card.append(proof);
+      }
+      const actions = node('div','actions');
+      for (const decision of ['confirmed','rejected']) {
+        const button = node('button', decision === 'confirmed' ? 'btn' : 'btn ghost', decision === 'confirmed' ? 'Valider le paiement' : 'Rejeter');
+        button.type = 'button';
+        button.addEventListener('click', async () => {
+          const reason = decision === 'rejected' ? (window.prompt('Motif du rejet (obligatoire) :') || '').trim() : '';
+          if (decision === 'rejected' && !reason) return;
+          button.disabled = true;
+          try {
+            const { data: sessionData, error: sessionError } = await client.auth.getSession();
+            const accessToken = sessionData?.session?.access_token;
+            if (sessionError || !accessToken) throw new Error('Session administrateur expirée. Reconnectez-vous.');
+            const response = await edgeFetch('admin-verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+              body: JSON.stringify({ payment_id: payment.id, decision, reason })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Décision non enregistrée.');
+            status('adminPaymentStatus', decision === 'confirmed'
+              ? 'Paiement confirmé. Les droits sont recalculés par la base.'
+              : 'Paiement rejeté.', 'ok');
+            await loadAdminPayments();
+          } catch (error) {
+            status('adminPaymentStatus', error?.message || 'Décision non confirmée. Vérifiez la connexion puis réessayez.', 'error');
+          } finally {
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      }
+      card.append(actions);
+      box.append(card);
+    }
+  } catch (error) {
+    box.replaceChildren(node('p','empty',error?.message || 'Impossible de charger les paiements. Réessayez.'));
+    status('adminPaymentStatus',error?.message || 'Chargement des paiements impossible.','error');
   }
 }
 async function loadAdminServiceRequests() {
