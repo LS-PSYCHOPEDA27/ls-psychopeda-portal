@@ -105,7 +105,7 @@ async function renderDashboard(user) {
   status('dashboardStatus', 'Lecture de votre dossier et de vos informations…');
 
   const [profileResult, paymentsResult, inscriptionResult, coursesResult] = await Promise.all([
-    client.from('profiles').select('id,display_name,phone,concours,role,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
+    client.from('profiles').select('id,display_name,phone,concours,role,candidate_code,access_mode,access_mode_reason,tuition_threshold_reached_at').eq('id', user.id).maybeSingle(),
     client.from('payments').select('id,amount,method,reference,status,payment_type,inscription_id,service_request_id,created_at,verified_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
     client.from('inscriptions').select('id,formation,status,approved_at,created_at,tuition_due,registration_fee').eq('user_id', user.id).order('created_at', { ascending: false }),
     client.from('courses').select('id,subject,formation,title,description,access_level,created_at').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
@@ -125,7 +125,7 @@ async function renderDashboard(user) {
 
   $('welcomeTitle').textContent = `Bienvenue, ${profile.display_name || 'candidat'}`;
   $('welcomeSub').textContent = user.email ? `Adresse e-mail : ${user.email}` : 'Compte candidat connecté.';
-  $('candidateCode').textContent = 'À attribuer par la Direction';
+  $('candidateCode').textContent = profile.candidate_code || 'À attribuer par la Direction';
   $('candidateCourse').textContent = profile.concours || 'À confirmer par la Direction';
   $('adminTabButton').classList.toggle('hidden', profile.role !== 'admin');
 
@@ -247,6 +247,8 @@ async function renderDashboard(user) {
   await loadCandidateVideos();
   await loadCandidateHomework();
   await loadCandidatePaymentAdjustments();
+  // Sur la page Direction, ouvrir directement le panneau administratif après connexion.
+  if (profile.role === 'admin') $('adminTabButton').click();
 }
 
 // Évite les doubles chargements concurrents du tableau de bord après Auth.
@@ -654,6 +656,7 @@ async function loadAdminInscriptions() {
     const card=node('article','item');
     card.append(node('strong','',`${inscription.candidate_name} — ${inscription.formation}`));
     card.append(node('p','small muted',`${inscription.candidate_phone||'Téléphone non renseigné'} · ${safeDate(inscription.created_at)}`));
+    card.append(node('p','small muted',`Numéro de candidat : ${inscription.candidate_code || 'Pas encore attribué'}`));
     card.append(node('span','pill',`Statut : ${inscription.status}`));
     if(inscription.admin_note)card.append(node('p','small muted',`Note : ${inscription.admin_note}`));
     const tuitionLabel=node('label','small muted','Scolarité totale due (F CFA)');
