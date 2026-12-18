@@ -649,8 +649,25 @@ async function loadAdminInscriptions() {
   const response=await edgeFetch('admin-list-inscriptions',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({})); box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Accès administrateur refusé.'));return;}
-  if(!result.inscriptions?.length){box.append(node('p','empty','Aucune inscription candidate enregistrée.'));return;}
-  for(const inscription of result.inscriptions){
+  const inscriptions=result.inscriptions||[];
+  const preRegistrations=result.pre_registrations||[];
+  if(!inscriptions.length&&!preRegistrations.length){box.append(node('p','empty','Aucune inscription ni préinscription enregistrée.'));return;}
+  if(preRegistrations.length){
+    const heading=node('h4','','Dossiers historiques prévalidés (sans compte candidat)');
+    box.append(heading);
+    for(const dossier of preRegistrations){
+      const card=node('article','item');
+      card.append(node('strong','',dossier.candidate_name||'Candidat prévalidé'));
+      card.append(node('p','small muted',`Dossier historique · ${dossier.registration_validation_status||'Statut non renseigné'} · ${safeDate(dossier.created_at)}`));
+      card.append(node('p','small muted',`Inscription réglée : ${formatCfa(dossier.registration_amount||0)} · Date : ${dossier.registration_paid_at||'—'}`));
+      card.append(node('p','small muted',`Compte candidat : ${dossier.auth_user_id?'associé':'non associé'} · Numéro candidat : non attribué`));
+      if(dossier.validation_basis)card.append(node('p','small muted',`Base de validation : ${dossier.validation_basis}`));
+      if(dossier.tuition_advance_amount)card.append(node('p','small muted',`Avance de scolarité déclarée : ${formatCfa(dossier.tuition_advance_amount)}`));
+      box.append(card);
+    }
+  }
+  if(inscriptions.length)box.append(node('h4','','Inscriptions classiques'));
+  for(const inscription of inscriptions){
     const card=node('article','item');
     card.append(node('strong','',`${inscription.candidate_name} — ${inscription.formation}`));
     card.append(node('p','small muted',`${inscription.candidate_phone||'Téléphone non renseigné'} · ${safeDate(inscription.created_at)}`));
@@ -893,7 +910,7 @@ async function loadAdminMetrics(){
  const box=$('adminMetrics');if(!box||!client||!currentUser)return;box.replaceChildren(node('p','empty','Calcul des indicateurs…'));
  const {data}=await client.auth.getSession();const r=await edgeFetch('admin-dashboard-metrics',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});const out=await r.json().catch(()=>({}));box.replaceChildren();
  if(!r.ok||!out.ok){box.append(node('p','empty',out.error||'Indicateurs indisponibles.'));return;}
- const cards=[['Demandes reçues',out.requests.total],['Inscriptions',out.inscriptions.total],['Paiements confirmés',`${formatCfa(out.payments.confirmed_amount)}`],['Paiements en attente',out.payments.pending_count],['Tickets assistance',out.support.total],['Prospects tracés',out.leads.total]];
+ const cards=[['Demandes reçues',out.requests.total],['Auscultations à 1 000 F CFA',out.requests.auscultations?.total??0],['Inscriptions (classiques et historiques)',out.inscriptions.total],['Préinscriptions prévalidées',out.inscriptions.prevalidated_legacy??0],['Paiements confirmés',`${formatCfa(out.payments.confirmed_amount)}`],['Paiements en attente',out.payments.pending_count],['Tickets assistance',out.support.total],['Prospects tracés',out.leads.total]];
  for(const [label,value] of cards){const card=node('article','item');card.append(node('p','small muted',label));card.append(node('strong','',String(value)));box.append(card);}
  const sources=node('article','item');sources.append(node('strong','','Sources des prospects'));const sourceRows=Object.entries(out.leads.by_source||{});if(!sourceRows.length)sources.append(node('p','small muted','Aucune provenance enregistrée.'));for(const [name,count] of sourceRows)sources.append(node('p','small',`${name} : ${count}`));box.append(sources);
  const requests=node('article','item');requests.append(node('strong','','Demandes par statut'));for(const [name,count] of Object.entries(out.requests.by_status||{}))requests.append(node('p','small',`${name} : ${count}`));box.append(requests);
