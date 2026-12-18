@@ -26,9 +26,8 @@ Deno.serve(async(req:Request)=>{
   if(["completed","cancelled"].includes(String(old.request_status))&&status!==old.request_status)return out(409,{ok:false,error:"Cette demande est déjà clôturée."},h);
   if(status==="completed"&&old.payment_status!=="confirmed")return out(409,{ok:false,error:"Le paiement de l’Auscultation doit être confirmé avant la clôture."},h);
   if(status==="completed"&&deliverable.length<5)return out(400,{ok:false,error:"Décrivez le livrable effectivement remis au candidat (5 caractères minimum)."},h);
-  const patch:Record<string,unknown>={request_status:status,admin_note:note||null};
+  const patch:Record<string,unknown>={request_status:status,admin_note:note||null,updated_at:new Date().toISOString()};
   if(status==="completed"){patch.deliverable_status="delivered";patch.deliverable_note=deliverable;patch.delivered_at=new Date().toISOString();patch.delivered_by=a.user.id;}
-  if(status==="cancelled"||status==="in_review"||status==="received"){patch.updated_at=new Date().toISOString();}
   const changed=await db(`diagnostic_requests?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",headers:{"Prefer":"return=representation"},body:JSON.stringify(patch)});
   if(!changed.ok){const detail=await changed.text();console.error("admin-update-diagnostic-request database error",changed.status,detail.slice(0,250));throw new Error("DIAGNOSTIC_UPDATE_FAILED");}
   const rows=await changed.json();if(!Array.isArray(rows)||!rows[0]?.id)return out(409,{ok:false,error:"Mise à jour non confirmée."},h);
