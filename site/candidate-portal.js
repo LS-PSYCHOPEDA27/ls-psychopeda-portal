@@ -247,8 +247,6 @@ async function renderDashboard(user) {
   await loadCandidateVideos();
   await loadCandidateHomework();
   await loadCandidatePaymentAdjustments();
-  // Sur la page Direction, ouvrir directement le panneau administratif après connexion.
-  if (profile.role === 'admin') $('adminTabButton').click();
 }
 
 // Évite les doubles chargements concurrents du tableau de bord après Auth.
