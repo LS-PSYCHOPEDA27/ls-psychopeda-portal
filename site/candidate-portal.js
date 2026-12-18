@@ -649,8 +649,25 @@ async function loadAdminInscriptions() {
   const response=await edgeFetch('admin-list-inscriptions',{headers:{Authorization:`Bearer ${data.session?.access_token||''}`}});
   const result=await response.json().catch(()=>({})); box.replaceChildren();
   if(!response.ok||!result.ok){box.append(node('p','empty',result.error||'Accès administrateur refusé.'));return;}
-  if(!result.inscriptions?.length){box.append(node('p','empty','Aucune inscription candidate enregistrée.'));return;}
-  for(const inscription of result.inscriptions){
+  const inscriptions=result.inscriptions||[];
+  const preRegistrations=result.pre_registrations||[];
+  if(!inscriptions.length&&!preRegistrations.length){box.append(node('p','empty','Aucune inscription ni préinscription enregistrée.'));return;}
+  if(preRegistrations.length){
+    const heading=node('h4','','Dossiers historiques prévalidés (sans compte candidat)');
+    box.append(heading);
+    for(const dossier of preRegistrations){
+      const card=node('article','item');
+      card.append(node('strong','',dossier.candidate_name||'Candidat prévalidé'));
+      card.append(node('p','small muted',`Dossier historique · ${dossier.registration_validation_status||'Statut non renseigné'} · ${safeDate(dossier.created_at)}`));
+      card.append(node('p','small muted',`Inscription réglée : ${formatCfa(dossier.registration_amount||0)} · Date : ${dossier.registration_paid_at||'—'}`));
+      card.append(node('p','small muted',`Compte candidat : ${dossier.auth_user_id?'associé':'non associé'} · Numéro candidat : non attribué`));
+      if(dossier.validation_basis)card.append(node('p','small muted',`Base de validation : ${dossier.validation_basis}`));
+      if(dossier.tuition_advance_amount)card.append(node('p','small muted',`Avance de scolarité déclarée : ${formatCfa(dossier.tuition_advance_amount)}`));
+      box.append(card);
+    }
+  }
+  if(inscriptions.length)box.append(node('h4','','Inscriptions classiques'));
+  for(const inscription of inscriptions){
     const card=node('article','item');
     card.append(node('strong','',`${inscription.candidate_name} — ${inscription.formation}`));
     card.append(node('p','small muted',`${inscription.candidate_phone||'Téléphone non renseigné'} · ${safeDate(inscription.created_at)}`));
