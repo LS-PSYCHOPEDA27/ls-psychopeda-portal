@@ -156,7 +156,7 @@ async function renderDashboard(user) {
   }
   await loadCandidateServiceRequests();
   await loadCandidateDiagnostics();
-  status('dashboardStatus', inscriptionResult.error ? 'Compte connecté. Lecture du dossier d’inscription indisponible ; vérification administrative nécessaire.' : 'Compte connecté. Le statut d’inscription provient du dossier validé par la Direction.', 'ok');
+  status('dashboardStatus', profile.role === 'admin' ? 'Compte administrateur connecté. Les rubriques de pilotage sont accessibles.' : (inscriptionResult.error ? 'Compte connecté. Lecture du dossier d’inscription indisponible ; vérification administrative nécessaire.' : 'Compte connecté. Le statut d’inscription provient du dossier validé par la Direction.'), 'ok');
 
   const tuitionDetails = $('tuitionDetails');
   tuitionDetails.replaceChildren();
