@@ -183,11 +183,8 @@ Deno.serve(async (req: Request) => {
     }
     if (EMAIL_DISPATCH_ENABLED) {
       const dispatchBase = PROJECT_URL.endsWith("/") ? PROJECT_URL.slice(0, -1) : PROJECT_URL;
-      const dispatchHeaders: Record<string, string> = {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json"
-      };
+      const dispatchHeaders: Record<string, string> = { apikey: key, "Content-Type": "application/json" };
+      if (!key.startsWith("sb_secret_")) dispatchHeaders.Authorization = `Bearer ${key}`;
       const dispatch = await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`, { method: "POST", headers: dispatchHeaders, body: "{}" });
       if (!dispatch.ok) console.warn("email notification queued for retry", dispatch.status);
     } else {
