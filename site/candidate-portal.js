@@ -619,13 +619,33 @@ async function loadAdminServiceRequests() {
         const action=node('button','btn ghost',label); action.type='button';
         action.addEventListener('click',async()=>{
           action.disabled=true;
-          let deliverableNote='';
-          if(nextStatus==='completed'){deliverableNote=window.prompt('Décrivez le livrable effectivement remis au candidat (minimum 5 caractères) :')||'';if(deliverableNote.trim().length<5){action.disabled=false;return;}}
-          const {data:session}=await client.auth.getSession();
-          const r=await edgeFetch('admin-update-service-request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.session?.access_token||''}`},body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})});
-          const out=await r.json().catch(()=>({}));
-          if(!r.ok||!out.ok){status('adminPaymentStatus',out.error||'Mise à jour indisponible. Vérifiez que la migration locale a été appliquée en TEST.','error');action.disabled=false;return;}
-          status('adminPaymentStatus',nextStatus==='completed'?'Demande clôturée après enregistrement du livrable remis.':'Statut de la demande mis à jour.','ok'); await loadAdminServiceRequests();
+          try {
+            let deliverableNote='';
+            if(nextStatus==='completed'){
+              deliverableNote=window.prompt('Décrivez le livrable effectivement remis au candidat (minimum 5 caractères) :')||'';
+              if(deliverableNote.trim().length<5){
+                status('adminPaymentStatus','Clôture annulée : décrivez le livrable réellement remis (minimum 5 caractères).','error');
+                return;
+              }
+            }
+            if(nextStatus==='cancelled'&&!window.confirm('Confirmez-vous l’annulation de cette demande ? Cette action sera enregistrée dans le suivi administratif.')) return;
+            const {data:session,error:sessionError}=await client.auth.getSession();
+            const accessToken=session?.session?.access_token;
+            if(sessionError||!accessToken) throw new Error('Session administrateur expirée. Reconnectez-vous puis réessayez.');
+            const response=await edgeFetch('admin-update-service-request',{
+              method:'POST',
+              headers:{'Content-Type':'application/json',Authorization:`Bearer ${accessToken}`},
+              body:JSON.stringify({request_id:request.id,request_status:nextStatus,deliverable_note:deliverableNote})
+            });
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok||!result.ok) throw new Error(result.error||'Mise à jour indisponible. Vérifiez la configuration de la fonction administrative.');
+            status('adminPaymentStatus',nextStatus==='completed'?'Demande clôturée après enregistrement du livrable remis.':'Statut de la demande mis à jour.','ok');
+            await loadAdminServiceRequests();
+          } catch(error) {
+            status('adminPaymentStatus',error?.message||'Erreur réseau : mise à jour non confirmée.','error');
+          } finally {
+            action.disabled=false;
+          }
         }); actions.append(action);
       }
       card.append(actions);
