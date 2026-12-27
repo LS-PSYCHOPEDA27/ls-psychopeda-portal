@@ -7,6 +7,7 @@ const ORIGINS=new Set(["https://ls-psychopeda27.github.io"]);
 function cors(o:string){if(!ORIGINS.has(o))return null;return {"Access-Control-Allow-Origin":o,"Access-Control-Allow-Headers":"Content-Type, Authorization, apikey, x-ls-visitor-token","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Vary":"Origin"};}
 function reply(s:number,b:Record<string,unknown>,h:Record<string,string>){return new Response(JSON.stringify(b),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...h}});}
 async function db(path:string,init:RequestInit={}){if(!BASE.startsWith("https://")||!SERVICE)throw new Error("SERVER_CONFIG_MISSING");const h=new Headers(init.headers);h.set("apikey",SERVICE);h.set("Content-Type","application/json");if(!SERVICE.startsWith("sb_secret_"))h.set("Authorization",`Bearer ${SERVICE}`);return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{...init,headers:h});}
+function normalizeClientIp(raw:string):string|null{const value=raw.trim();if(!value||value.length>64||value.includes(",")||value.split("").some(ch=>ch.charCodeAt(0)<=32))return null;if(value.includes(":")){try{const parsed=new URL(`http://[${value}]/`);if(parsed.hostname.startsWith("[")&&parsed.port===""&&parsed.pathname==="/")return parsed.hostname.slice(1,-1).toLowerCase()}catch{}return null}const parts=value.split(".");if(parts.length!==4||parts.some(part=>part.length<1||part.length>3||part.split("").some(ch=>ch<"0"||ch>"9")||Number(part)>255))return null;return parts.map(part=>String(Number(part))).join(".")}
 async function resolveVisitor(req:Request){
  const auth=req.headers.get("authorization")??"";
  const bearer=auth.toLowerCase().startsWith("bearer ")?auth.slice(7).trim():"";
@@ -24,12 +25,18 @@ async function resolveVisitor(req:Request){
  }
  const token=req.headers.get("x-ls-visitor-token")??"";
  const parts=token.split(".");
- if(parts.length!==3)return {ok:false as const,status:401,error:"Identité visiteur absente. Rechargez la page."};
- const [id,exp,sig]=parts;
- const now=Math.floor(Date.now()/1000),expires=Number(exp);if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9]{10,}$/.test(exp)||!Number.isSafeInteger(expires)||expires<now||expires>now+24*60*60+60)return {ok:false as const,status:401,error:"Identité visiteur expirée ou hors durée autorisée. Rechargez la page."};
- const expected=await hmac(id+"."+exp);
+ if(parts.length!==4)return {ok:false as const,status:401,error:"Identité visiteur absente ou ancienne. Rechargez la page."};
+ const [id,exp,deviceHash,sig]=parts;
+ const now=Math.floor(Date.now()/1000),expires=Number(exp);
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9]{10,}$/.test(exp)||!Number.isSafeInteger(expires)||expires<now||expires>now+24*60*60+60||!/^[0-9a-f]{64}$/i.test(deviceHash))return {ok:false as const,status:401,error:"Identité visiteur expirée ou hors durée autorisée. Rechargez la page."};
+ const ip=normalizeClientIp(req.headers.get("cf-connecting-ip")??"");
+ if(!ip)return {ok:false as const,status:503,error:"Connexion réseau non vérifiable. Rechargez la page."};
+ const userAgent=(req.headers.get("user-agent")??"").slice(0,512);
+ const expectedDeviceHash=await hmac("daily-exercise-visitor-device:"+ip+"|"+userAgent);
+ if(!constantTime(expectedDeviceHash,deviceHash))return {ok:false as const,status:401,error:"Cette identité visiteur appartient à une autre connexion. Rechargez la page."};
+ const expected=await hmac(id+"."+exp+"."+deviceHash);
  if(!constantTime(expected,sig))return {ok:false as const,status:401,error:"Identité visiteur invalide."};
- return {ok:true as const,visitorKeyHash:await hmac("guest:"+id)};
+ return {ok:true as const,visitorKeyHash:await hmac("guest:"+deviceHash)};
 }
 async function hmac(value:string){
  const secret=Deno.env.get("DAILY_EXERCISE_HMAC_SECRET")||SERVICE;
