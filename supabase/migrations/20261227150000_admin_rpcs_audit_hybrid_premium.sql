@@ -379,16 +379,39 @@ revoke all on function private.admin_verify_payment_internal(uuid,text,text,uuid
 grant execute on function private.admin_verify_payment_internal(uuid,text,text,uuid)
   to authenticated, service_role;
 
-create or replace function public.admin_verify_payment(
-  p_payment_id uuid,p_decision text,p_reason text,p_admin_id uuid
-)
-returns jsonb
-language sql
-security invoker
-set search_path = ''
-as $function$
-  select private.admin_verify_payment_internal(p_payment_id,p_decision,p_reason,p_admin_id);
-$function$;
+-- The TEST database historically exposed this RPC as boolean, while
+-- PRODUCTION exposes jsonb. Preserve the existing return contract per project.
+do $migration$
+declare
+  v_return_type text;
+begin
+  select pg_get_function_result(p.oid) into v_return_type
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='admin_verify_payment'
+    and pg_get_function_identity_arguments(p.oid)='p_payment_id uuid, p_decision text, p_reason text, p_admin_id uuid'
+  limit 1;
+  drop function if exists public.admin_verify_payment(uuid,text,text,uuid);
+  if v_return_type='boolean' then
+    execute $ddl$
+      create function public.admin_verify_payment(
+        p_payment_id uuid,p_decision text,p_reason text,p_admin_id uuid
+      ) returns boolean language sql security invoker set search_path=''
+      as $body$
+        select coalesce((private.admin_verify_payment_internal(p_payment_id,p_decision,p_reason,p_admin_id)->>'ok')::boolean,false);
+      $body$
+    $ddl$;
+  else
+    execute $ddl$
+      create function public.admin_verify_payment(
+        p_payment_id uuid,p_decision text,p_reason text,p_admin_id uuid
+      ) returns jsonb language sql security invoker set search_path=''
+      as $body$
+        select private.admin_verify_payment_internal(p_payment_id,p_decision,p_reason,p_admin_id);
+      $body$
+    $ddl$;
+  end if;
+end;
+$migration$;
 revoke all on function public.admin_verify_payment(uuid,text,text,uuid) from public, anon;
 grant execute on function public.admin_verify_payment(uuid,text,text,uuid) to authenticated, service_role;
 
