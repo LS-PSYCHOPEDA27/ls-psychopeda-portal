@@ -39,6 +39,8 @@ jobs:
             echo "deno check $file"
             deno check "$file"
           done
+      - name: Vérifier le JavaScript de l'espace d'exercices
+        run: node --check site/public-exercises.js
       - name: Rappel de périmètre
         run: |
           echo "Validation statique uniquement."
