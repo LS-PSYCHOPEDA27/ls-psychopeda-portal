@@ -36,12 +36,13 @@ Constats et actions :
 - l'inventaire antérieur de la branche recensait les sources des 44 Edge Functions PRODUCTION ; quatre écarts de snapshots restent à réconcilier ;
 - les workflows de déploiement Supabase sont manuels ;
 - les workflows de déploiement PRODUCTION ont désormais une condition explicite `github.ref == refs/heads/main`, empêchant leur exécution depuis une branche de remédiation ;
-- le workflow financier/administratif préflighte et déploie désormais 26 fonctions explicitement listées, avec des boucles de préflight et de déploiement identiques ; la nouvelle fonction de liaison historique est incluse mais n'est pas déployée.
+- le workflow financier/administratif préflighte et déploie désormais 39 fonctions explicitement listées, avec des boucles de préflight et de déploiement identiques ; la nouvelle fonction de liaison historique est incluse mais n'est pas déployée ;
 - le workflow de fonctions de paiement inclut désormais les sources de liste financière, d'options Premium, d'attribution Premium, de validation d'inscription, de vidéos, de devoirs, de retours pédagogiques, de tickets et d'ajustements ;
 - le workflow Pages publie uniquement depuis `main` ;
-- le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions.
+- le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions ;
+- les deux workflows couvrent 42 fonctions actives uniques sur 44 ; les deux fonctions restantes `request-candidate-otp` et `activate-candidate-account` répondent volontairement HTTP 410 et sont retirées du parcours. La fonction nouvelle `admin-link-pre-registration` est incluse dans la liste de déploiement mais n'est pas encore active.
 
-Aucun workflow de déploiement n'a été lancé. Le workflow de validation statique non déployant #15 a réussi. Les 44 fonctions ne sont pas toutes couvertes par les deux workflows de déploiement actuels : la liste exacte des fonctions restantes doit être rapprochée des sources avant ouverture.
+Aucun workflow de déploiement n'a été lancé. Le workflow de validation statique non déployant #39 a réussi : les 45 sources Edge suivies ont passé `deno check` et `git diff --check`.
 
 ## SEC-04 — Rôle finance_agent
 **Statut : PARTIEL — source corrigée, fonction active à redéployer après validation.**
