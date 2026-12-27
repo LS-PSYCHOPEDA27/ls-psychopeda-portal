@@ -41,7 +41,15 @@ jobs:
             admin-upsert-homework \
             admin-return-homework \
             admin-update-support-ticket \
-            admin-update-payment-adjustment
+            admin-update-payment-adjustment \
+            admin-upsert-course \
+            admin-upsert-lesson \
+            admin-upsert-announcement \
+            admin-update-diagnostic-request \
+            admin-review-urgent-engine-reservation \
+            admin-upsert-urgent-engine-campaign \
+            admin-list-inscriptions \
+            admin-update-service-request
           do
             deno check "supabase/functions/$fn/index.ts"
           done
