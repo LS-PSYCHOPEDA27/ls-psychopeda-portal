@@ -96,6 +96,8 @@ La RPC `claim_candidate_pre_registration` s'appuie encore sur le numéro de tél
 - `supabase/migrations/20261227120000_restore_inscription_and_premium_admin_rpcs.sql` (désormais migration historique sans opération) ;
 - `supabase/migrations/20261227150000_admin_rpcs_audit_hybrid_premium.sql` (migration complète et renforcée) ;
 - `supabase/migrations/20261227160000_revoke_public_audit_trigger_exec.sql` ;
+- `supabase/migrations/20261227170000_course_catalog_and_inscription_amount_lock.sql` ;
+- `supabase/migrations/20261227180000_atomic_admin_content_support_adjustments.sql` ;
 - `supabase/functions/admin-list-inscriptions/index.ts`
 - `supabase/functions/admin-update-inscription/index.ts`
 - `supabase/functions/admin-grant-premium-access/index.ts`
@@ -111,7 +113,8 @@ La RPC `claim_candidate_pre_registration` s'appuie encore sur le numéro de tél
 6. Ne pas appliquer la migration en PRODUCTION avant validation et autorisation distincte.
 
 ## Mise à jour du 27 décembre 2026
-- La migration complète `20261227150000_admin_rpcs_audit_hybrid_premium.sql` a été appliquée en TEST uniquement et a passé les contrôles négatifs sans créer de données.
+- Les migrations `20261227150000_admin_rpcs_audit_hybrid_premium.sql`, `20261227170000_course_catalog_and_inscription_amount_lock.sql` et `20261227180000_atomic_admin_content_support_adjustments.sql` ont été appliquées en TEST uniquement et ont passé 15 contrôles négatifs sans créer de données.
+- Les opérations vidéos, devoirs, retours pédagogiques, tickets et ajustements ont été converties en RPC atomiques dans les sources Edge de la branche.
 - Le linter de sécurité TEST ne signale plus de fonction SECURITY DEFINER publique ; seul l'avertissement de protection contre les mots de passe compromis reste actif.
 - Le catalogue Premium reste vide jusqu'à validation du mapping des documents.
 - Les sources Edge de liste des paiements, options Premium, attribution Premium et validation d'inscription sont préparées sur la branche ; elles ne sont pas redéployées.
