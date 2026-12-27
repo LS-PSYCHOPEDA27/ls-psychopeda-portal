@@ -39,8 +39,10 @@ Cette fonction SQL n'existe pas dans le catalogue PostgreSQL PRODUCTION au momen
 - vérification du paiement confirmé et vérifié ;
 - contrôle du type et du montant du paiement (`coffre_fort` : 1 000 F CFA ; `guides_premium` : 5 000 F CFA) ;
 - vérification que le document cible est Premium ;
-- liaison d'un paiement à un seul document Premium via `premium_access.source_payment_id` et index unique partiel ;
-- journalisation de l'attribution ;
+- correspondance explicite produit Premium → documents via `premium_product_documents` ;
+- registre `premium_access_payment_links` autorisant un paiement à couvrir plusieurs documents explicitement mappés ;
+- refus de toute attribution si le document n'est pas autorisé pour le produit payé ;
+- journalisation atomique de l'attribution ;
 - exécution réservée à `service_role`.
 
 **Réserve métier :** le lien exact entre les produits Premium et les documents éligibles doit être confirmé avant application. La migration n'est pas appliquée.
@@ -91,10 +93,14 @@ La RPC `set_candidate_access_mode` exige le rôle administrateur et son exécuti
 La RPC `claim_candidate_pre_registration` s'appuie encore sur le numéro de téléphone vérifié dans le JWT. Son exécution est limitée à `service_role`. Cela ne correspond pas au parcours d'inscription actuel fondé sur l'e-mail. Aucun remplacement n'a été déployé ni préparé ici, car il faut d'abord confirmer le parcours de récupération des dossiers historiques sans risque de rattachement abusif.
 
 ## Fichiers préparés dans cette branche
-- `supabase/migrations/20261227120000_restore_inscription_and_premium_admin_rpcs.sql`
+- `supabase/migrations/20261227120000_restore_inscription_and_premium_admin_rpcs.sql` (désormais migration historique sans opération) ;
+- `supabase/migrations/20261227150000_admin_rpcs_audit_hybrid_premium.sql` (migration complète et renforcée) ;
+- `supabase/migrations/20261227160000_revoke_public_audit_trigger_exec.sql` ;
 - `supabase/functions/admin-list-inscriptions/index.ts`
 - `supabase/functions/admin-update-inscription/index.ts`
 - `supabase/functions/admin-grant-premium-access/index.ts`
+- `supabase/functions/admin-list-premium-options/index.ts`
+- `supabase/functions/admin-list-payments/index.ts`
 
 ## À faire avant toute application
 1. Revoir la migration SQL et vérifier les montants et produits Premium avec la règle commerciale officielle.
@@ -104,5 +110,12 @@ La RPC `claim_candidate_pre_registration` s'appuie encore sur le numéro de tél
 5. Tester en environnement TEST les transitions d'inscription, l'attribution Premium, les seuils 10 000 / 20 000 F CFA et les refus d'accès.
 6. Ne pas appliquer la migration en PRODUCTION avant validation et autorisation distincte.
 
+## Mise à jour du 27 décembre 2026
+- La migration complète `20261227150000_admin_rpcs_audit_hybrid_premium.sql` a été appliquée en TEST uniquement et a passé les contrôles négatifs sans créer de données.
+- Le linter de sécurité TEST ne signale plus de fonction SECURITY DEFINER publique ; seul l'avertissement de protection contre les mots de passe compromis reste actif.
+- Le catalogue Premium reste vide jusqu'à validation du mapping des documents.
+- Les sources Edge de liste des paiements, options Premium, attribution Premium et validation d'inscription sont préparées sur la branche ; elles ne sont pas redéployées.
+- Les migrations et Edge Functions PRODUCTION restent inchangées.
+
 ## État
-`PREPARED_ON_BRANCH_ONLY — NOT DEPLOYED — NOT APPLIED TO PRODUCTION`
+`TEST_SCHEMA_HARDENED — PRODUCTION_NOT_APPLIED — NO_EDGE_REDEPLOY — NO_MERGE`
