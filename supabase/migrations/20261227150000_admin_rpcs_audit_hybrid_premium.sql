@@ -161,7 +161,7 @@ $function$;
 
 -- Explicitly fail closed when no profile exists. The BEFORE/AFTER triggers
 -- continue to stamp verified_by/verified_at and write the atomic payment audit.
-create or replace function public.admin_verify_payment(
+create or replace function private.admin_verify_payment_internal(
   p_payment_id uuid,
   p_decision text,
   p_reason text,
@@ -371,6 +371,24 @@ begin
 end;
 $function$;
 
+-- Keep the exposed PostgREST entry point SECURITY INVOKER. The protected
+-- implementation lives in the non-exposed private schema; auth.uid() remains
+-- the end-user JWT subject through this wrapper.
+grant usage on schema private to authenticated;
+revoke all on function private.admin_verify_payment_internal(uuid,text,text,uuid) from public, anon;
+grant execute on function private.admin_verify_payment_internal(uuid,text,text,uuid)
+  to authenticated, service_role;
+
+create or replace function public.admin_verify_payment(
+  p_payment_id uuid,p_decision text,p_reason text,p_admin_id uuid
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.admin_verify_payment_internal(p_payment_id,p_decision,p_reason,p_admin_id);
+$function$;
 revoke all on function public.admin_verify_payment(uuid,text,text,uuid) from public, anon;
 grant execute on function public.admin_verify_payment(uuid,text,text,uuid) to authenticated, service_role;
 
