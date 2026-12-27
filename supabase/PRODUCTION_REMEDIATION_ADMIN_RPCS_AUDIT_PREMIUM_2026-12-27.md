@@ -322,3 +322,32 @@ PRODUCTION :
 - aucune fusion ni publication.
 
 Le présent dossier reste la spécification de référence métier ; la migration 15000 est désormais l'implémentation candidate à valider avant toute application en PRODUCTION.
+
+
+## Addendum de remédiation — 27 décembre 2026
+
+### RPC supplémentaires et audit atomique
+L'inventaire a identifié un huitième RPC manquant en PRODUCTION : `public.admin_upsert_daily_exercise`, appelé par l'Edge Function active `admin-upsert-daily-exercise`. Il est restauré dans la migration candidate `20261227230000_daily_exercise_admin_rpc_catalog.sql`, avec validation de quatre choix, de la réponse, de la matière et audit dans la même transaction.
+
+Cinq écritures Edge auparavant suivies d'un audit REST séparé ont été converties en RPC atomiques :
+- `admin_upsert_video` ;
+- `admin_upsert_homework` ;
+- `admin_return_homework_submission` ;
+- `admin_update_support_ticket` ;
+- `admin_update_payment_adjustment`.
+
+Les RPC exigent un profil admin, verrouillent les lignes concernées, valident les transitions et écrivent l'audit dans la transaction métier. Les instantanés d'audit évitent de recopier le contenu complet des réponses, des devoirs et des URLs de lecture.
+
+### Authentification e-mail des dossiers historiques
+La table historique `candidate_pre_registrations` ne possède pas de champ e-mail. Le rattachement automatique par téléphone est donc retiré : `claim_candidate_pre_registration()` retourne désormais une demande de revue manuelle, sans modifier les dossiers. Le nouveau RPC `admin_link_candidate_pre_registration` exige un compte candidat avec e-mail confirmé, un administrateur et une attestation de vérification. L'Edge Function correspondante est `admin-link-pre-registration`. Aucun dossier historique PRODUCTION n'a été modifié.
+
+### Storage et droits hybrides
+La politique Storage commune `documents_storage_read_entitled` aligne la lecture des objets sur les lignes `documents` : niveau hybride pour les documents ordinaires, attribution individuelle active/non expirée pour Premium, accès administrateur conservé. Le rôle `finance_agent` ne reçoit pas implicitement les droits de lecture pédagogique.
+
+### Jetons visiteurs d'exercices
+Le RPC `consume_daily_exercise_visitor_token_rate_limit` et la table privée associée limitent les créations de jetons par IP et empreinte IP/agent utilisateur ; les compteurs expirés sont nettoyés après sept jours. Le jeton visiteur est limité à 24 heures. Migration `20261227220000_daily_exercise_visitor_token_rate_limit.sql`.
+
+### Validation TEST mise à jour
+Les migrations administratives, Storage, authentification historique et exercices ont été appliquées en TEST uniquement. Dix-sept contrôles négatifs RPC ont refusé un acteur absent. Les 45 sources Edge suivies ont passé `deno check` et `git diff --check` dans GitHub Actions #55. Aucun paiement, compte candidat ou dossier historique artificiel n'a été créé.
+
+Aucune migration n'a été appliquée en PRODUCTION, aucune Edge Function n'a été redéployée et aucune fusion n'a été effectuée.
