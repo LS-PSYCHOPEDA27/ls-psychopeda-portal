@@ -7,6 +7,8 @@ on:
     paths:
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
+      - 'supabase/**/*.md'
+      - 'supabase/*.md'
       - '.github/workflows/validate-remediation-branch.yml'
   workflow_dispatch:
 
