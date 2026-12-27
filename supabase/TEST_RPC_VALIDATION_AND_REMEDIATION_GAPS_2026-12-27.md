@@ -10,6 +10,7 @@ Les contrôles et migrations ci-dessous concernent exclusivement TEST. Aucun can
 2. `revoke_public_audit_trigger_exec_20261227` — version Supabase `20261227023333`.
 3. `course_catalog_and_inscription_amount_lock_20261227` — version Supabase `20261227023647`.
 4. `atomic_admin_content_support_adjustments_20261227` — version Supabase `20261227023851`.
+5. `align_document_storage_entitlements_20261227` — version Supabase `20261227024639`.
 
 Ces migrations ont été préparées dans la branche de remédiation du dépôt officiel. Elles n'ont pas été appliquées à PRODUCTION.
 
@@ -41,6 +42,13 @@ Corrections principales :
 - Le déclencheur existant renseigne `verified_by` et `verified_at` et le journal de paiement est conservé dans la même transaction.
 - Les droits `partial` et `full` exigent respectivement au moins 10 000 et 20 000 F CFA de scolarité confirmée et vérifiée, rattachée à une inscription approuvée.
 - Les paiements en attente ou rejetés ne contribuent pas aux seuils.
+
+## Storage des documents
+La politique de lecture des objets Storage a été alignée sur la politique des lignes `documents` :
+- documents ordinaires : rôle candidat actif et niveau d'accès hybride requis ;
+- documents Premium : attribution individuelle active et non expirée requise ;
+- accès admin conservé ;
+- les anciennes politiques permissives du bucket TEST `premium-documents` et la politique Premium PRODUCTION ont été remplacées par une règle commune adaptée aux noms de buckets des deux environnements.
 
 ## Premium : fail-closed
 Deux tables ont été créées :
