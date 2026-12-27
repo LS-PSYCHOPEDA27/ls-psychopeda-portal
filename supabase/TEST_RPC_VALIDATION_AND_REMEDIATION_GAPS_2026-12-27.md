@@ -10,6 +10,7 @@ Les contrôles et migrations ci-dessous concernent exclusivement TEST. Aucun can
 2. `revoke_public_audit_trigger_exec_20261227` — version Supabase `20261227023333`.
 3. `course_catalog_and_inscription_amount_lock_20261227` — version Supabase `20261227023647`.
 4. `atomic_admin_content_support_adjustments_20261227` — version Supabase `20261227023851`.
+5. `course_catalog_and_inscription_amount_lock_20261227` — version Supabase `20261227023647` (catalogue/inscription lock; see section above).
 
 Ces migrations ont été préparées dans la branche de remédiation du dépôt officiel. Elles n'ont pas été appliquées à PRODUCTION.
 
