@@ -1,0 +1,182 @@
+-- Production remediation draft: restore missing inscription and premium-access RPCs.
+-- This file is committed to the remediation branch only. It is NOT applied to Supabase.
+
+create or replace function public.admin_update_candidate_inscription(
+  p_inscription_id uuid,
+  p_status text,
+  p_admin_note text,
+  p_tuition_due integer,
+  p_registration_fee integer,
+  p_admin_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_old public.inscriptions%rowtype;
+  v_new public.inscriptions%rowtype;
+begin
+  if p_admin_id is null
+     or not exists (
+       select 1 from public.profiles
+       where id = p_admin_id and role = 'admin'
+     ) then
+    raise exception 'admin_required' using errcode = '42501';
+  end if;
+
+  if p_status not in ('approved','rejected','pending') then
+    raise exception 'invalid_inscription_status' using errcode = '22023';
+  end if;
+
+  select * into v_old
+  from public.inscriptions
+  where id = p_inscription_id
+  for update;
+
+  if not found then
+    raise exception 'inscription_not_found' using errcode = 'P0002';
+  end if;
+
+  if v_old.status = 'approved' and p_status <> 'approved' then
+    raise exception 'approved_inscription_cannot_be_reopened' using errcode = '55000';
+  end if;
+
+  if p_status = 'approved' then
+    if p_tuition_due is null or p_tuition_due <= 0
+       or p_registration_fee is null or p_registration_fee < 0 then
+      raise exception 'invalid_inscription_amounts' using errcode = '22023';
+    end if;
+
+    if not exists (
+      select 1
+      from public.payments p
+      where p.user_id = v_old.user_id
+        and p.payment_type = 'inscription'
+        and p.status = 'confirmed'
+        and p.verified_at is not null
+      group by p.user_id
+      having sum(p.amount) >= p_registration_fee
+    ) then
+      raise exception 'registration_payment_not_confirmed' using errcode = '55000';
+    end if;
+  end if;
+
+  update public.inscriptions
+  set status = p_status,
+      admin_note = nullif(left(btrim(coalesce(p_admin_note,'')),500),''),
+      tuition_due = case when p_status = 'approved' then p_tuition_due else tuition_due end,
+      registration_fee = case when p_status = 'approved' then p_registration_fee else registration_fee end,
+      approved_by = case when p_status = 'approved' then p_admin_id else null end,
+      approved_at = case when p_status = 'approved' then clock_timestamp() else null end,
+      updated_at = clock_timestamp()
+  where id = p_inscription_id
+  returning * into v_new;
+
+  insert into public.admin_audit_log(
+    table_name, record_id, action, actor_user_id, old_data, new_data
+  ) values (
+    'inscriptions', p_inscription_id::text, 'UPDATE', p_admin_id,
+    to_jsonb(v_old), to_jsonb(v_new)
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'inscription_id', p_inscription_id,
+    'status', v_new.status,
+    'approved_at', v_new.approved_at
+  );
+end;
+$function$;
+
+revoke all on function public.admin_update_candidate_inscription(uuid,text,text,integer,integer,uuid)
+  from public, anon, authenticated;
+grant execute on function public.admin_update_candidate_inscription(uuid,text,text,integer,integer,uuid)
+  to service_role;
+
+
+create or replace function public.admin_grant_premium_access(
+  p_payment_id uuid,
+  p_document_id uuid,
+  p_admin_id uuid,
+  p_expires_at timestamptz default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_payment public.payments%rowtype;
+  v_document public.documents%rowtype;
+  v_old public.premium_access%rowtype;
+  v_new public.premium_access%rowtype;
+begin
+  if p_admin_id is null
+     or not exists (
+       select 1 from public.profiles
+       where id = p_admin_id and role = 'admin'
+     ) then
+    raise exception 'admin_required' using errcode = '42501';
+  end if;
+
+  select * into v_payment
+  from public.payments
+  where id = p_payment_id
+  for update;
+
+  if not found or v_payment.status <> 'confirmed'
+     or v_payment.verified_at is null then
+    raise exception 'payment_not_confirmed' using errcode = '55000';
+  end if;
+
+  if v_payment.payment_type not in ('coffre_fort','guides_premium')
+     or (v_payment.payment_type = 'coffre_fort' and v_payment.amount <> 1000)
+     or (v_payment.payment_type = 'guides_premium' and v_payment.amount <> 5000) then
+    raise exception 'payment_not_premium' using errcode = '22023';
+  end if;
+
+  select * into v_document
+  from public.documents
+  where id = p_document_id
+  for share;
+
+  if not found or not v_document.is_premium then
+    raise exception 'premium_document_required' using errcode = '22023';
+  end if;
+
+  select * into v_old
+  from public.premium_access
+  where user_id = v_payment.user_id
+    and document_id = p_document_id
+  for update;
+
+  insert into public.premium_access(user_id,document_id,active,expires_at)
+  values(v_payment.user_id,p_document_id,true,p_expires_at)
+  on conflict(user_id,document_id)
+  do update set active = true, expires_at = excluded.expires_at
+  returning * into v_new;
+
+  insert into public.admin_audit_log(
+    table_name, record_id, action, actor_user_id, old_data, new_data
+  ) values (
+    'premium_access', v_new.id::text, 'UPDATE', p_admin_id,
+    case when v_old.id is null then null else to_jsonb(v_old) end,
+    to_jsonb(v_new)
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'user_id', v_new.user_id,
+    'document_id', v_new.document_id,
+    'active', v_new.active,
+    'expires_at', v_new.expires_at
+  );
+end;
+$function$;
+
+revoke all on function public.admin_grant_premium_access(uuid,uuid,uuid,timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.admin_grant_premium_access(uuid,uuid,uuid,timestamptz)
+  to service_role;
