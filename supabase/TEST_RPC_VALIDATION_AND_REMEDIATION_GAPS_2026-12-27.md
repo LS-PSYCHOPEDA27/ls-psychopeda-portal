@@ -13,6 +13,7 @@ Les contrôles et migrations ci-dessous concernent exclusivement TEST. Aucun can
 5. `align_document_storage_entitlements_20261227` — version Supabase `20261227024639`.
 6. `email_only_pre_registration_admin_link_20261227` — version Supabase `20261227025053`.
 7. `profiles_candidate_code_compat_20261227` — version Supabase `20261227025109`.
+8. `daily_exercise_admin_rpc_catalog_20261227` — version Supabase `20261227025750`.
 
 Ces migrations ont été préparées dans la branche de remédiation du dépôt officiel. Elles n'ont pas été appliquées à PRODUCTION.
 
@@ -85,7 +86,7 @@ Cinq opérations qui écrivaient auparavant leur audit dans un appel REST sépar
 Le changement métier et son audit sont désormais dans la même transaction. Les instantanés d'audit ne copient pas le corps des devoirs, les URLs de lecture, les réponses de tickets ni les notes complètes de décision. Les transitions de tickets et d'ajustements sont vérifiées sous verrou.
 
 ## Tests exécutés sans données artificielles
-- Test négatif des seize RPC sensibles : 16/16 ont refusé un acteur absent avec SQLSTATE `42501`.
+- Test négatif des dix-sept RPC sensibles : 17/17 ont refusé un acteur absent avec SQLSTATE `42501`.
 - GitHub Actions validation statique #15 : `git diff --check` et `deno check` réussis pour les 17 premières Edge Functions.
 - GitHub Actions validation statique #39 : `git diff --check` et `deno check` réussis pour les 45 sources Edge suivies (44 fonctions actives et la nouvelle fonction de liaison historique).
 - Contrôle des privilèges après migration.
