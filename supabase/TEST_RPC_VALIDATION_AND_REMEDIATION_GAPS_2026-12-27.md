@@ -8,6 +8,7 @@ Les contrôles et migrations ci-dessous concernent exclusivement TEST. Aucun can
 ## Migrations appliquées en TEST
 1. `admin_rpcs_audit_hybrid_premium_20261227` — version Supabase `20261227023243`.
 2. `revoke_public_audit_trigger_exec_20261227` — version Supabase `20261227023333`.
+3. `course_catalog_and_inscription_amount_lock_20261227` — version Supabase `20261227023647`.
 
 Ces migrations ont été préparées dans la branche de remédiation du dépôt officiel. Elles n'ont pas été appliquées à PRODUCTION.
 
@@ -52,13 +53,14 @@ Un achat peut ouvrir plusieurs documents si chacun est explicitement associé au
 - `write_admin_audit_log()` est désormais une fonction réservée aux triggers : EXECUTE est refusé à `anon` et `authenticated`.
 - `admin_verify_payment` est exposée comme fonction `SECURITY INVOKER`; son implémentation `SECURITY DEFINER` est déplacée dans le schéma non exposé `private`.
 - Les fonctions sensibles d'inscription et Premium gardent une façade publique `SECURITY INVOKER`, tandis que l'implémentation privée est réservée à `service_role`.
+- Les montants `tuition_due` et `registration_fee` sont verrouillés dès qu'une inscription est approuvée ; une correction ultérieure devra passer par une procédure d'ajustement dédiée.
 - Les contrats de retour historiques sont préservés : booléen en TEST pour certaines RPC et JSONB en PRODUCTION.
 
 ## Tests exécutés sans données artificielles
 - Test négatif des dix RPC sensibles : 10/10 ont refusé un acteur absent avec SQLSTATE `42501`.
 - Contrôle des privilèges après migration.
 - Contrôle du linter sécurité Supabase après migration : le seul avertissement restant est `auth_leaked_password_protection`.
-- Comptages TEST après migration : 0 paiement, 0 mapping Premium, 0 lien paiement-document Premium, 0 attribution Premium.
+- Comptages TEST après migration : 0 paiement, 0 inscription approuvée, 0 cours, 0 mapping Premium, 0 lien paiement-document Premium, 0 attribution Premium.
 
 Les parcours positifs nécessitant un vrai dossier, un paiement ou une attribution n'ont pas été exécutés : aucune donnée de test ne doit être inventée dans les environnements actifs.
 
