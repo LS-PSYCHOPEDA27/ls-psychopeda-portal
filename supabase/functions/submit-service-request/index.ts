@@ -208,7 +208,7 @@ Deno.serve(async (req: Request) => {
     try {
       await db("prospect_attribution_events", {
         method: "POST", headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ ...(row.phone ? { phone: row.phone } : {}), email: row.email, ...checked.attribution })
+        body: JSON.stringify({ ...checked.attribution, ...(row.phone ? { phone: row.phone } : {}), email: row.email })
       });
     } catch { /* attribution is non-blocking */ }
     return response(201, {
