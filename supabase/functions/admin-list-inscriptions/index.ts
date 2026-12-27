@@ -8,9 +8,22 @@ function out(s:number,b:Record<string,unknown>,h:HeadersInit){return new Respons
 async function db(path:string,init:RequestInit={}){const h=new Headers(init.headers);h.set("apikey",KEY);h.set("Content-Type","application/json");if(!KEY.startsWith("sb_secret_"))h.set("Authorization",`Bearer ${KEY}`);return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{...init,headers:h})}
 async function auth(token:string){const r=await fetch(`${BASE.replace(/\/$/,"")}/auth/v1/user`,{headers:{apikey:KEY,Authorization:`Bearer ${token}`}});return r.ok?await r.json():null}
 async function admin(uid:string){const r=await db(`profiles?id=eq.${encodeURIComponent(uid)}&select=role&limit=1`);if(!r.ok)throw new Error("ROLE_LOOKUP_FAILED");return (await r.json())[0]?.role==="admin"}
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 Deno.serve(async(req)=>{const origin=req.headers.get("origin")??"";if(!ORIGINS.has(origin))return new Response("Origine non autorisée.",{status:403});const h=headers(origin,"GET, OPTIONS");if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});if(req.method!=="GET")return out(405,{ok:false,error:"Méthode non autorisée."},h);
 try{const token=(req.headers.get("authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];if(!token)return out(401,{ok:false,error:"Session administrateur requise."},h);const user=await auth(token);if(!user?.id)return out(401,{ok:false,error:"Session invalide."},h);if(!await admin(user.id))return out(403,{ok:false,error:"Droits administrateur requis."},h);
-const r=await db("inscriptions?select=id,user_id,formation,status,approved_by,approved_at,admin_note,tuition_due,registration_fee,created_at,updated_at&order=created_at.desc&limit=100");if(!r.ok)throw new Error("INSCRIPTION_LIST_FAILED");const inscriptions=await r.json();const ids=[...new Set(inscriptions.map((x:any)=>x.user_id).filter(Boolean))];let profiles:any[]=[];if(ids.length){const list=ids.map((x:string)=>`"${x}"`).join(",");const p=await db(`profiles?id=in.(${encodeURIComponent(list)})&select=id,display_name,phone,candidate_code`);if(!p.ok)throw new Error("PROFILE_LOOKUP_FAILED");profiles=await p.json()}const map=new Map(profiles.map(x=>[x.id,x]));return out(200,{ok:true,inscriptions:inscriptions.map((x:any)=>({...x,candidate_name:map.get(x.user_id)?.display_name||"Candidat",candidate_phone:map.get(x.user_id)?.phone||"",candidate_code:map.get(x.user_id)?.candidate_code||null}))},h)
+const [inscriptionsResponse,preRegistrationsResponse]=await Promise.all([
+ db("inscriptions?select=id,user_id,formation,status,approved_by,approved_at,admin_note,tuition_due,registration_fee,created_at,updated_at&order=created_at.desc&limit=100"),
+ db("candidate_pre_registrations?select=id,full_name,phone,registration_paid_at,registration_amount,registration_validation_status,validation_basis,validated_at,auth_user_id,account_claimed_at,tuition_advance_amount,tuition_advance_paid_at,created_at,updated_at&order=created_at.desc&limit=100")
+]);
+if(!inscriptionsResponse.ok||!preRegistrationsResponse.ok)throw new Error("INSCRIPTION_LIST_FAILED");
+const inscriptions=await inscriptionsResponse.json();
+const preRegistrations=await preRegistrationsResponse.json();
+const ids=[...new Set(inscriptions.map((x:any)=>x.user_id).filter(Boolean))];
+let profiles:any[]=[];
+if(ids.length){const list=ids.map((x:string)=>`"${x}"`).join(",");const p=await db(`profiles?id=in.(${encodeURIComponent(list)})&select=id,display_name,phone,candidate_code`);if(!p.ok)throw new Error("PROFILE_LOOKUP_FAILED");profiles=await p.json();}
+const map=new Map(profiles.map(x=>[x.id,x]));
+return out(200,{ok:true,
+ inscriptions:inscriptions.map((x:any)=>({...x,record_type:"inscription",candidate_name:map.get(x.user_id)?.display_name||"Candidat",candidate_phone:map.get(x.user_id)?.phone||"",candidate_code:map.get(x.user_id)?.candidate_code||null})),
+ pre_registrations:preRegistrations.map((x:any)=>({...x,record_type:"pre_registration",candidate_name:x.full_name,candidate_code:null}))
+},h);
 }catch(e){console.error("admin-list-inscriptions",e instanceof Error?e.message:"UNKNOWN");return out(503,{ok:false,error:"Liste des inscriptions indisponible."},h)}});
