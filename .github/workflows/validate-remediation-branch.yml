@@ -29,30 +29,15 @@ jobs:
           deno-version: v2.x
       - name: Vérifier l'intégrité du diff
         run: git diff --check origin/main...HEAD
-      - name: Vérifier les Edge Functions modifiées
+      - name: Vérifier les 44 Edge Functions suivies
         run: |
           set -euo pipefail
-          for fn in \
-            admin-list-payments \
-            admin-list-premium-options \
-            admin-grant-premium-access \
-            admin-update-inscription \
-            admin-upsert-course \
-            admin-upsert-video \
-            admin-upsert-homework \
-            admin-return-homework \
-            admin-update-support-ticket \
-            admin-update-payment-adjustment \
-            admin-upsert-course \
-            admin-upsert-lesson \
-            admin-upsert-announcement \
-            admin-update-diagnostic-request \
-            admin-review-urgent-engine-reservation \
-            admin-upsert-urgent-engine-campaign \
-            admin-list-inscriptions \
-            admin-update-service-request
-          do
-            deno check "supabase/functions/$fn/index.ts"
+          mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          echo "Sources trouvées : ${#files[@]}"
+          test "${#files[@]}" -eq 44
+          for file in "${files[@]}"; do
+            echo "deno check $file"
+            deno check "$file"
           done
       - name: Rappel de périmètre
         run: |
