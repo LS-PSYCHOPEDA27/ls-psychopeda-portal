@@ -41,7 +41,7 @@ Constats et actions :
 - le workflow Pages publie uniquement depuis `main` ;
 - le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions.
 
-Aucun workflow n'a été lancé. Les 44 fonctions ne sont pas toutes couvertes par les deux workflows de déploiement actuels : la liste exacte des fonctions restantes doit être rapprochée des sources avant ouverture.
+Aucun workflow de déploiement n'a été lancé. Le workflow de validation statique non déployant #15 a réussi. Les 44 fonctions ne sont pas toutes couvertes par les deux workflows de déploiement actuels : la liste exacte des fonctions restantes doit être rapprochée des sources avant ouverture.
 
 ## SEC-04 — Rôle finance_agent
 **Statut : PARTIEL — source corrigée, fonction active à redéployer après validation.**
