@@ -1,0 +1,102 @@
+# LS-PSYCHOPEDA — état des remédiations SEC-01 à SEC-06
+Date : 27 décembre 2026
+Branche : `sec-remediation-20261227-prod`
+Périmètre : contrôles Supabase TEST/PRODUCTION, sources GitHub et workflows.
+
+## Résumé exécutif
+- La migration de durcissement RPC, paiements, audit, Premium et accès hybride est appliquée en TEST uniquement.
+- Les contrôles négatifs des dix RPC sensibles ont réussi (10/10 refus d'un acteur absent).
+- Après correction des privilèges du trigger d'audit, le linter sécurité TEST ne conserve qu'un avertissement : protection contre les mots de passe compromis désactivée.
+- Aucune migration ni Edge Function n'a été appliquée/déployée en PRODUCTION.
+- Aucun candidat, compte, paiement, justificatif, demande ou attribution Premium artificiel n'a été créé.
+- Aucun workflow de déploiement n'a été déclenché.
+
+## SEC-01 — Protection contre les mots de passe compromis
+**Statut : BLOQUÉ — action de plan requise.**
+
+Constat : le linter Supabase signale `auth_leaked_password_protection` en TEST et PRODUCTION. L'organisation Supabase est sur le forfait Free. La fonction de protection contre les mots de passe compromis nécessite une offre payante supérieure.
+
+Action technique : aucune modification possible sur le forfait actuel. Une montée en gamme implique un coût et ne sera pas effectuée sans accord explicite. Le contrôle reste bloquant avant ouverture publique.
+
+## SEC-02 — Exécution des fonctions SQL sensibles
+**Statut : TEST CORRIGÉ — PRODUCTION EN ATTENTE DE MIGRATION.**
+
+Corrections appliquées en TEST :
+- les façades publiques `admin_verify_payment`, `admin_update_candidate_inscription` et `admin_grant_premium_access` sont SECURITY INVOKER ;
+- leurs implémentations SECURITY DEFINER sont dans le schéma non exposé `private` ;
+- les RPC administratives restent limitées à `service_role`, sauf la validation financière qui doit conserver le JWT humain pour `auth.uid()` ;
+- `write_admin_audit_log()` est réservée aux triggers et n'est plus exécutable par `anon` ni `authenticated`.
+
+Résultat : le linter TEST ne signale plus de fonction SECURITY DEFINER accessible via l'API publique. En PRODUCTION, le linter signale encore l'ancienne `public.admin_verify_payment` SECURITY DEFINER tant que la migration candidate n'est pas appliquée.
+
+## SEC-03 — Traçabilité des fonctions et CI/CD
+**Statut : PARTIEL — garde-fous de déploiement renforcés.**
+
+Constats et actions :
+- l'inventaire antérieur de la branche recensait les sources des 44 Edge Functions PRODUCTION ; quatre écarts de snapshots restent à réconcilier ;
+- les workflows de déploiement Supabase sont manuels ;
+- les workflows de déploiement PRODUCTION ont désormais une condition explicite `github.ref == refs/heads/main`, empêchant leur exécution depuis une branche de remédiation ;
+- le workflow de fonctions de paiement inclut désormais les sources de liste financière, d'options Premium, d'attribution Premium et de validation d'inscription ;
+- le workflow Pages publie uniquement depuis `main` ;
+- le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions.
+
+Aucun workflow n'a été lancé. Les 44 fonctions ne sont pas toutes couvertes par les deux workflows de déploiement actuels : la liste exacte des fonctions restantes doit être rapprochée des sources avant ouverture.
+
+## SEC-04 — Rôle finance_agent
+**Statut : PARTIEL — source corrigée, fonction active à redéployer après validation.**
+
+Constats vérifiés :
+- PRODUCTION : 2 profils admin, 2 candidats, 0 finance_agent ;
+- TEST : 2 profils admin, 1 candidat, 0 finance_agent ;
+- paiements : 0 en PRODUCTION et 0 en TEST ;
+- la fonction Edge active `admin-list-payments` en PRODUCTION autorise actuellement seulement le rôle admin ;
+- la source de branche autorise admin et finance_agent, sans exposer le téléphone du candidat à l'agent financier ;
+- `admin-verify-payment` accepte déjà admin et finance_agent.
+
+La fonction de liste financière a été ajoutée au workflow manuel protégé, mais n'a pas été redéployée. Aucun test réel finance_agent n'est possible sans profil autorisé et paiement réel ; aucun compte artificiel ne sera créé.
+
+## SEC-05 — Durée des sessions et limitation de débit Auth
+**Statut : BLOQUÉ — configuration Auth PRODUCTION à modifier.**
+
+Dernier constat de revue : durée de session PRODUCTION configurée à 365 jours et limitation de débit Auth insuffisante/non configurée selon le contrôle antérieur. Ces paramètres relèvent de la configuration Auth du projet, pas d'une migration SQL.
+
+Aucune modification n'a été faite. La configuration devra être resserrée dans Supabase Auth, puis vérifiée sur les parcours e-mail, connexion et récupération de session. Les valeurs cibles doivent être décidées avant l'application pour éviter de déconnecter les utilisateurs de manière imprévue.
+
+## SEC-06 — Authentification e-mail OTP et SMS
+**Statut : PARTIEL — alignement PRODUCTION requis.**
+
+Constats antérieurs :
+- l'identifiant unique du compte est l'e-mail ;
+- l'endpoint SMS historique répond 410 et ne doit plus être utilisé ;
+- TEST utilise un code OTP e-mail ;
+- PRODUCTION utilise encore un lien e-mail.
+
+L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle de courriel restent à effectuer dans les paramètres/templates Auth. Aucun SMS ni e-mail de test n'a été envoyé pendant cette séquence.
+
+## Paiements hybrides et Premium — état complémentaire
+- Accès partiel : au moins 10 000 F CFA de scolarité confirmée et vérifiée.
+- Accès complet : au moins 20 000 F CFA de scolarité confirmée et vérifiée.
+- Le paiement doit être rattaché à une inscription approuvée ; les paiements en attente/rejetés ne comptent pas.
+- Le solde est recalculé et verrouillé au moment de la confirmation afin de prévenir le dépassement causé par plusieurs paiements en attente.
+- Le registre Premium autorise un paiement à couvrir plusieurs documents, mais uniquement si chaque document est associé explicitement au produit.
+- Le mapping Coffre-fort / Guides Premium est vide et attend une validation métier.
+- La politique de lecture des documents non Premium est corrigée en TEST pour appliquer les seuils hybrides ; PRODUCTION conserve l'ancienne politique tant que la migration n'est pas appliquée.
+
+## Migrations et tests
+- Migration de durcissement appliquée en TEST : `admin_rpcs_audit_hybrid_premium_20261227` (version Supabase `20261227023243`).
+- Révocation d'EXECUTE sur le trigger d'audit appliquée en TEST : `revoke_public_audit_trigger_exec_20261227` (version `20261227023333`).
+- Test négatif : 10/10 RPC refusent un acteur absent avec SQLSTATE `42501`.
+- Comptages après migration TEST : 0 paiement, 0 mapping Premium, 0 lien Premium, 0 attribution Premium.
+- Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
+- PRODUCTION : aucune migration appliquée, aucune fonction redéployée, aucune donnée modifiée.
+
+## Conditions de levée des blocages avant ouverture
+1. Décider de la montée en gamme Supabase pour SEC-01.
+2. Appliquer et valider la migration candidate en PRODUCTION après revue et validation TEST complète.
+3. Réconcilier les quatre divergences de snapshots et couvrir les 44 fonctions dans l'inventaire de déploiement.
+4. Préparer un accès finance_agent autorisé et tester le parcours avec une preuve de paiement réelle, sans données artificielles.
+5. Réduire et vérifier la durée de session et les limites Auth.
+6. Uniformiser les templates d'authentification e-mail OTP et vérifier l'absence de parcours SMS.
+7. Valider le mapping exact Coffre-fort / Guides Premium vers les documents.
+
+**État final : TEST_SCHEMA_HARDENED — PRODUCTION_UNCHANGED — NO_DEPLOYMENT — NO_MERGE — OPENING_BLOCKED_PENDING_SEC01_TO_SEC06.**
