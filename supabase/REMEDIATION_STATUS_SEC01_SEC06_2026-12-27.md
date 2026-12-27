@@ -36,7 +36,7 @@ Constats et actions :
 - l'inventaire antérieur de la branche recensait les sources des 44 Edge Functions PRODUCTION ; quatre écarts de snapshots restent à réconcilier ;
 - les workflows de déploiement Supabase sont manuels ;
 - les workflows de déploiement PRODUCTION ont désormais une condition explicite `github.ref == refs/heads/main`, empêchant leur exécution depuis une branche de remédiation ;
-- le workflow de fonctions de paiement inclut désormais les sources de liste financière, d'options Premium, d'attribution Premium et de validation d'inscription ;
+- le workflow de fonctions de paiement inclut désormais les sources de liste financière, d'options Premium, d'attribution Premium, de validation d'inscription, de vidéos, de devoirs, de retours pédagogiques, de tickets et d'ajustements ;
 - le workflow Pages publie uniquement depuis `main` ;
 - le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions.
 
@@ -85,8 +85,10 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 ## Migrations et tests
 - Migration de durcissement appliquée en TEST : `admin_rpcs_audit_hybrid_premium_20261227` (version Supabase `20261227023243`).
 - Révocation d'EXECUTE sur le trigger d'audit appliquée en TEST : `revoke_public_audit_trigger_exec_20261227` (version `20261227023333`).
-- Test négatif : 10/10 RPC refusent un acteur absent avec SQLSTATE `42501`.
-- Comptages après migration TEST : 0 paiement, 0 mapping Premium, 0 lien Premium, 0 attribution Premium.
+- Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
+- Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
+- Les opérations vidéo, devoirs, retours pédagogiques, tickets et ajustements utilisent désormais des RPC transactionnelles ; aucun audit best-effort séparé n'est conservé dans leurs Edge Functions sources.
+- Comptages après migration TEST : 0 paiement, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium, 0 attribution Premium.
 - Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
 - PRODUCTION : aucune migration appliquée, aucune fonction redéployée, aucune donnée modifiée.
 
