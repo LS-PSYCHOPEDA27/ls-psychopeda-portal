@@ -1,10 +1,8 @@
 -- Production remediation draft: restore missing inscription and premium-access RPCs.
 -- This file is committed to the remediation branch only. It is NOT applied to Supabase.
 
--- Record the source payment for audit and traceability. A single Premium
--- purchase may cover multiple documents; do not impose global uniqueness.
-alter table public.premium_access
-  add column if not exists source_payment_id uuid references public.payments(id) on delete set null;
+-- Premium payment-to-document traceability is handled by the dedicated ledger
+-- introduced in 20261227150000_admin_rpcs_audit_hybrid_premium.sql.
 
 create or replace function public.admin_update_candidate_inscription(
   p_inscription_id uuid,
@@ -158,11 +156,10 @@ declare
     and document_id = p_document_id
   for update;
 
-  insert into public.premium_access(user_id,document_id,active,expires_at,source_payment_id)
-  values(v_payment.user_id,p_document_id,true,p_expires_at,p_payment_id)
+  insert into public.premium_access(user_id,document_id,active,expires_at)
+  values(v_payment.user_id,p_document_id,true,p_expires_at)
   on conflict(user_id,document_id)
-  do update set active = true, expires_at = excluded.expires_at,
-                source_payment_id = coalesce(public.premium_access.source_payment_id, excluded.source_payment_id)
+  do update set active = true, expires_at = excluded.expires_at
   returning * into v_new;
 
   insert into public.admin_audit_log(
