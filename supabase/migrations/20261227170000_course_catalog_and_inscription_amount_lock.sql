@@ -24,11 +24,11 @@ begin
   if p_admin_id is null or not exists(select 1 from public.profiles where id=p_admin_id and role='admin') then
     raise exception 'admin_required' using errcode='42501';
   end if;
-  if p_subject not in ('logique','sgfp','psychopedagogie','opaj','mise_au_net',
+  if p_subject is null or p_subject not in ('logique','sgfp','psychopedagogie','opaj','mise_au_net',
        'culture_generale','francais','mathematiques','biologie','ecm','tests_psychotechnique')
      or char_length(btrim(coalesce(p_formation,''))) not between 2 and 160
      or char_length(btrim(coalesce(p_title,''))) not between 3 and 180
-     or p_access_level not in ('free','partial','full')
+     or p_access_level is null or p_access_level not in ('free','partial','full')
      or coalesce(p_sort_order,0)<0 then
     raise exception 'invalid_course' using errcode='22023';
   end if;
