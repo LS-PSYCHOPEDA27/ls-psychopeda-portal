@@ -208,8 +208,33 @@ begin
   select lower(u.email) into v_user_email from auth.users u where u.id=v_payment.user_id;
   if v_user_email is null then raise exception 'payment_owner_email_missing' using errcode='55000'; end if;
 
+  if p_decision='rejected' and v_payment.diagnostic_request_id is not null then
+    select d.* into v_diag from public.diagnostic_requests d
+    where d.id=v_payment.diagnostic_request_id and d.user_id=v_payment.user_id for update;
+    if not found then raise exception 'diagnostic_payment_link_lost' using errcode='55000'; end if;
+    v_diag_old := jsonb_build_object('payment_status',v_diag.payment_status,
+      'payment_verified_at',v_diag.payment_verified_at,'request_status',v_diag.request_status);
+  end if;
+  if p_decision='rejected' and v_payment.service_request_id is not null then
+    v_expected_service := case v_payment.service_code
+      when 'plan_cadenas' then 'plan_cadenas'
+      when 'moteur_urgence' then 'moteur_urgence'
+      when 'coffre_fort' then 'coffre_fort'
+      when 'guides_premium' then 'premium_guide'
+      else null end;
+    select s.* into v_service from public.candidate_service_requests s
+    where s.id=v_payment.service_request_id and lower(s.email)=v_user_email
+      and s.service_type=v_expected_service for update;
+    if not found then raise exception 'service_payment_link_lost' using errcode='55000'; end if;
+    v_service_old := jsonb_build_object('payment_status',v_service.payment_status,
+      'request_status',v_service.request_status,'service_type',v_service.service_type);
+  end if;
+
   if p_decision='confirmed' then
     if v_payment.payment_type='tuition' then
+      if v_payment.service_code is distinct from 'scolarite' then
+        raise exception 'tuition_service_code_mismatch' using errcode='55000';
+      end if;
       if v_payment.inscription_id is null then
         raise exception 'tuition_inscription_link_required' using errcode='55000';
       end if;
@@ -228,6 +253,9 @@ begin
         raise exception 'tuition_overpayment' using errcode='23514';
       end if;
     elsif v_payment.payment_type='inscription' then
+      if v_payment.service_code is distinct from 'inscription' then
+        raise exception 'registration_service_code_mismatch' using errcode='55000';
+      end if;
       if v_payment.inscription_id is null then
         raise exception 'registration_inscription_link_required' using errcode='55000';
       end if;
@@ -247,6 +275,9 @@ begin
         raise exception 'registration_overpayment' using errcode='23514';
       end if;
     elsif v_payment.payment_type='auscultation' then
+      if v_payment.service_code is distinct from 'auscultation' then
+        raise exception 'diagnostic_service_code_mismatch' using errcode='55000';
+      end if;
       if v_payment.diagnostic_request_id is null then
         raise exception 'diagnostic_request_link_required' using errcode='55000';
       end if;
@@ -294,6 +325,7 @@ begin
 
   update public.payments
   set status=p_decision,
+      confirmed_at=case when p_decision='confirmed' then v_now else null end,
       rejection_reason=case when p_decision='rejected' then left(btrim(p_reason),500) else null end
   where id=p_payment_id
   returning * into v_payment;
