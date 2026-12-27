@@ -86,7 +86,8 @@ Le changement métier et son audit sont désormais dans la même transaction. Le
 
 ## Tests exécutés sans données artificielles
 - Test négatif des seize RPC sensibles : 16/16 ont refusé un acteur absent avec SQLSTATE `42501`.
-- GitHub Actions validation statique #15 : `git diff --check` et `deno check` réussis pour les 17 Edge Functions de la liste de validation.
+- GitHub Actions validation statique #15 : `git diff --check` et `deno check` réussis pour les 17 premières Edge Functions.
+- GitHub Actions validation statique #39 : `git diff --check` et `deno check` réussis pour les 45 sources Edge suivies (44 fonctions actives et la nouvelle fonction de liaison historique).
 - Contrôle des privilèges après migration.
 - Contrôle du linter sécurité Supabase après migration : le seul avertissement restant est `auth_leaked_password_protection`.
 - Comptages TEST après migration : 0 paiement, 0 inscription approuvée, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien paiement-document Premium, 0 attribution Premium.
