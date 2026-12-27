@@ -1,5 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const BASE=Deno.env.get("SUPABASE_URL")??"",SERVICE=Deno.env.get("SUPABASE_SECRET_KEY")??Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"",PUBLIC=Deno.env.get("SUPABASE_PUBLISHABLE_KEY")??Deno.env.get("SUPABASE_ANON_KEY")??"";
+const BASE=Deno.env.get("SUPABASE_URL")??"";
+function parseKey(raw:string|undefined):string{if(!raw)return "";try{const p=JSON.parse(raw);const v=p.default??Object.values(p)[0];return typeof v==="string"?v:""}catch{return ""}}
+const SERVICE=parseKey(Deno.env.get("SUPABASE_SECRET_KEYS"))||Deno.env.get("SUPABASE_SECRET_KEY")||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+const PUBLIC=parseKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"))||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||Deno.env.get("SUPABASE_ANON_KEY")||"";
 const ORIGINS=new Set(["https://ls-psychopeda27.github.io"]);
 function cors(o:string){if(!ORIGINS.has(o))return null;return {"Access-Control-Allow-Origin":o,"Access-Control-Allow-Headers":"Content-Type, Authorization, apikey, x-ls-visitor-token","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Vary":"Origin"};}
 function reply(s:number,b:Record<string,unknown>,h:Record<string,string>){return new Response(JSON.stringify(b),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...h}});}
@@ -23,13 +26,13 @@ async function resolveVisitor(req:Request){
  const parts=token.split(".");
  if(parts.length!==3)return {ok:false as const,status:401,error:"Identité visiteur absente. Rechargez la page."};
  const [id,exp,sig]=parts;
- if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9]{10,}$/.test(exp)||Number(exp)<Math.floor(Date.now()/1000))return {ok:false as const,status:401,error:"Identité visiteur expirée. Rechargez la page."};
+ const now=Math.floor(Date.now()/1000),expires=Number(exp);if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9]{10,}$/.test(exp)||!Number.isSafeInteger(expires)||expires<now||expires>now+24*60*60+60)return {ok:false as const,status:401,error:"Identité visiteur expirée ou hors durée autorisée. Rechargez la page."};
  const expected=await hmac(id+"."+exp);
  if(!constantTime(expected,sig))return {ok:false as const,status:401,error:"Identité visiteur invalide."};
  return {ok:true as const,visitorKeyHash:await hmac("guest:"+id)};
 }
 async function hmac(value:string){
- const secret=Deno.env.get("DAILY_EXERCISE_HMAC_SECRET")??SERVICE;
+ const secret=Deno.env.get("DAILY_EXERCISE_HMAC_SECRET")||SERVICE;
  if(secret.length<32)throw new Error("DAILY_EXERCISE_HMAC_SECRET_MISSING");
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value));
