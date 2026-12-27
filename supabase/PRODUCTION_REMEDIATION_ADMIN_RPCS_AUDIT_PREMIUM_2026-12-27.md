@@ -293,3 +293,32 @@ Aucun faux candidat ou paiement ne doit être créé en PRODUCTION. Les tests en
 Ce dossier fixe les signatures des sept RPC, les contrôles métier attendus, les exigences d'audit et la correction de conception Premium. Il ne prétend pas que les fonctions sont réparées.
 
 État : `SPECIFICATION COMPLÉMENTAIRE AJOUTÉE À LA BRANCHE — AUCUNE MIGRATION EXÉCUTABLE AJOUTÉE — NON TESTÉ EN TEST — NON DÉPLOYÉ — PRODUCTION INCHANGÉE`.
+
+
+## Mise à jour technique — 27 décembre 2026
+La spécification initiale ci-dessus a été transformée en migration SQL complète sur la branche :
+- `supabase/migrations/20261227150000_admin_rpcs_audit_hybrid_premium.sql`
+- `supabase/migrations/20261227160000_revoke_public_audit_trigger_exec.sql`
+
+La migration 15000 a été appliquée en TEST uniquement. Elle renforce les sept RPC, les transitions de statut, la vérification du solde avant confirmation, le lien des paiements à l'inscription concernée, les droits hybrides 10 000 / 20 000 F CFA, les journaux atomiques et la confidentialité des instantanés d'audit.
+
+La migration utilise deux tables Premium :
+- `premium_product_documents` pour le mapping produit → documents ;
+- `premium_access_payment_links` pour conserver la traçabilité paiement-document sans imposer une relation un-à-un.
+
+Le mapping est volontairement vide tant que la Direction n'a pas validé quels documents appartiennent au Coffre-fort et aux Guides Premium.
+
+Les contrats de retour historiques ont été préservés : certaines RPC renvoient un booléen en TEST et du JSONB en PRODUCTION. La RPC de validation de paiement est exposée via une façade SECURITY INVOKER et une implémentation privée SECURITY DEFINER.
+
+Résultats TEST :
+- 10 contrôles négatifs sur les RPC sensibles : 10/10 refusent un acteur absent ;
+- linter sécurité : seul l'avertissement de protection contre les mots de passe compromis subsiste ;
+- 0 paiement, 0 mapping Premium, 0 lien Premium et 0 attribution Premium créés.
+
+PRODUCTION :
+- aucune migration appliquée ;
+- aucune Edge Function redéployée ;
+- aucun changement de données ;
+- aucune fusion ni publication.
+
+Le présent dossier reste la spécification de référence métier ; la migration 15000 est désormais l'implémentation candidate à valider avant toute application en PRODUCTION.
