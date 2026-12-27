@@ -1,4 +1,4 @@
-name: Déployer les fonctions de paiement candidates — PRODUCTION
+name: Déployer les fonctions de paiement et d’administration — PRODUCTION
 
 on:
   workflow_dispatch:
@@ -26,16 +26,16 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             test -s "supabase/functions/$fn/index.ts"
           done
           supabase projects list
-      - name: Déployer uniquement les huit fonctions du parcours candidat et des services publics
+      - name: Déployer uniquement les douze fonctions explicitement autorisées
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           PROJECT_REF="gsjuduwnqnrpaxrekiwc"
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
