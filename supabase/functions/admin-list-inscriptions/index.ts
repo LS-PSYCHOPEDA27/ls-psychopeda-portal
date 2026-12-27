@@ -7,6 +7,7 @@ function headers(o:string,methods:string){return {"Content-Type":"application/js
 function out(s:number,b:Record<string,unknown>,h:HeadersInit){return new Response(JSON.stringify(b),{status:s,headers:h})}
 async function db(path:string,init:RequestInit={}){const h=new Headers(init.headers);h.set("apikey",KEY);h.set("Content-Type","application/json");if(!KEY.startsWith("sb_secret_"))h.set("Authorization",`Bearer ${KEY}`);return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{...init,headers:h})}
 async function auth(token:string){const r=await fetch(`${BASE.replace(/\/$/,"")}/auth/v1/user`,{headers:{apikey:KEY,Authorization:`Bearer ${token}`}});return r.ok?await r.json():null}
+function uniqueIds(values:unknown[]):string[]{return [...new Set(values.filter((x):x is string=>typeof x==="string"&&x.length>0))]}
 async function admin(uid:string){const r=await db(`profiles?id=eq.${encodeURIComponent(uid)}&select=role&limit=1`);if(!r.ok)throw new Error("ROLE_LOOKUP_FAILED");return (await r.json())[0]?.role==="admin"}
 
 Deno.serve(async(req)=>{const origin=req.headers.get("origin")??"";if(!ORIGINS.has(origin))return new Response("Origine non autorisée.",{status:403});const h=headers(origin,"GET, OPTIONS");if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});if(req.method!=="GET")return out(405,{ok:false,error:"Méthode non autorisée."},h);
@@ -18,9 +19,9 @@ const [inscriptionsResponse,preRegistrationsResponse]=await Promise.all([
 if(!inscriptionsResponse.ok||!preRegistrationsResponse.ok)throw new Error("INSCRIPTION_LIST_FAILED");
 const inscriptions=await inscriptionsResponse.json();
 const preRegistrations=await preRegistrationsResponse.json();
-const ids=[...new Set(inscriptions.map((x:any)=>x.user_id).filter(Boolean))];
+const ids:string[]=uniqueIds(inscriptions.map((x:any)=>x.user_id));
 let profiles:any[]=[];
-if(ids.length){const list=ids.map((x:string)=>`"${x}"`).join(",");const p=await db(`profiles?id=in.(${encodeURIComponent(list)})&select=id,display_name,phone,candidate_code`);if(!p.ok)throw new Error("PROFILE_LOOKUP_FAILED");profiles=await p.json();}
+if(ids.length){const list=ids.map(x=>`"${x}"`).join(",");const p=await db(`profiles?id=in.(${encodeURIComponent(list)})&select=id,display_name,phone,candidate_code`);if(!p.ok)throw new Error("PROFILE_LOOKUP_FAILED");profiles=await p.json();}
 const map=new Map(profiles.map(x=>[x.id,x]));
 return out(200,{ok:true,
  inscriptions:inscriptions.map((x:any)=>({...x,record_type:"inscription",candidate_name:map.get(x.user_id)?.display_name||"Candidat",candidate_phone:map.get(x.user_id)?.phone||"",candidate_code:map.get(x.user_id)?.candidate_code||null})),
