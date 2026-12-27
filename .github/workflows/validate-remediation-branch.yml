@@ -1,5 +1,5 @@
 name: Valider la branche de remédiation LS-PSYCHOPEDA
-# Retest after null-safe tuition amount validation.
+# Retest after narrowing inscription owner identifiers.
 
 on:
   push:
