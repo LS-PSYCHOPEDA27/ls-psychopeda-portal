@@ -1,8 +1,31 @@
 -- Production remediation draft: restore missing inscription and premium-access RPCs.
 -- This file is committed to the remediation branch only. It is NOT applied to Supabase.
 
--- Premium payment-to-document traceability is handled by the dedicated ledger
--- introduced in 20261227150000_admin_rpcs_audit_hybrid_premium.sql.
+-- Fail-closed Premium product catalogue. No document is eligible until mapped.
+create table if not exists public.premium_product_documents (
+  service_code text not null check (service_code in ('coffre_fort','guides_premium')),
+  document_id uuid not null references public.documents(id) on delete cascade,
+  active boolean not null default true,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (service_code, document_id)
+);
+alter table public.premium_product_documents enable row level security;
+revoke all on public.premium_product_documents from public, anon, authenticated;
+grant select, insert, update, delete on public.premium_product_documents to service_role;
+
+create table if not exists public.premium_access_payment_links (
+  payment_id uuid not null references public.payments(id) on delete restrict,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  document_id uuid not null references public.documents(id) on delete cascade,
+  service_code text not null check (service_code in ('coffre_fort','guides_premium')),
+  granted_by uuid not null references public.profiles(id),
+  granted_at timestamptz not null default now(),
+  primary key (payment_id, document_id)
+);
+alter table public.premium_access_payment_links enable row level security;
+revoke all on public.premium_access_payment_links from public, anon, authenticated;
+grant select, insert, update, delete on public.premium_access_payment_links to service_role;
 
 create or replace function public.admin_update_candidate_inscription(
   p_inscription_id uuid,
@@ -20,6 +43,7 @@ as $function$
 declare
   v_old public.inscriptions%rowtype;
   v_new public.inscriptions%rowtype;
+  v_paid numeric := 0;
 begin
   if p_admin_id is null
      or not exists (
@@ -56,6 +80,7 @@ begin
       select 1
       from public.payments p
       where p.user_id = v_old.user_id
+        and p.inscription_id = p_inscription_id
         and p.payment_type = 'inscription'
         and p.status = 'confirmed'
         and p.verified_at is not null
@@ -65,6 +90,8 @@ begin
       raise exception 'registration_payment_not_confirmed' using errcode = '55000';
     end if;
   end if;
+
+  perform set_config('app.audit_actor',p_admin_id::text,true);
 
   update public.inscriptions
   set status = p_status,
@@ -77,12 +104,7 @@ begin
   where id = p_inscription_id
   returning * into v_new;
 
-  insert into public.admin_audit_log(
-    table_name, record_id, action, actor_user_id, old_data, new_data
-  ) values (
-    'inscriptions', p_inscription_id::text, 'UPDATE', p_admin_id,
-    to_jsonb(v_old), to_jsonb(v_new)
-  );
+  -- The inscriptions_audit_log trigger writes the atomic audit entry.
 
   return jsonb_build_object(
     'ok', true,
@@ -149,6 +171,11 @@ declare
   if not found or not v_document.is_premium then
     raise exception 'premium_document_required' using errcode = '22023';
   end if;
+  v_code := v_payment.payment_type;
+  if not exists(select 1 from public.premium_product_documents m
+    where m.service_code=v_code and m.document_id=p_document_id and m.active) then
+    raise exception 'premium_document_not_in_product' using errcode = '42501';
+  end if;
 
    select * into v_old
   from public.premium_access
@@ -162,12 +189,17 @@ declare
   do update set active = true, expires_at = excluded.expires_at
   returning * into v_new;
 
+  insert into public.premium_access_payment_links(payment_id,user_id,document_id,service_code,granted_by)
+  values(p_payment_id,v_payment.user_id,p_document_id,v_code,p_admin_id)
+  on conflict(payment_id,document_id) do nothing;
+
   insert into public.admin_audit_log(
     table_name, record_id, action, actor_user_id, old_data, new_data
   ) values (
     'premium_access', v_new.id::text, 'UPDATE', p_admin_id,
-    case when v_old.id is null then null else to_jsonb(v_old) end,
-    to_jsonb(v_new)
+    case when v_old.id is null then null else jsonb_build_object('active',v_old.active,'expires_at',v_old.expires_at) end,
+    jsonb_build_object('active',v_new.active,'expires_at',v_new.expires_at,
+      'payment_id',p_payment_id,'service_code',v_code)
   );
 
   return jsonb_build_object(
