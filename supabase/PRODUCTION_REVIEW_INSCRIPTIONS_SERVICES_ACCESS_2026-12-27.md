@@ -116,7 +116,8 @@ La RPC `claim_candidate_pre_registration` s'appuie encore sur le numéro de tél
 ## Mise à jour du 27 décembre 2026
 - Les migrations `20261227150000_admin_rpcs_audit_hybrid_premium.sql`, `20261227170000_course_catalog_and_inscription_amount_lock.sql` et `20261227180000_atomic_admin_content_support_adjustments.sql` ont été appliquées en TEST uniquement et ont passé 15 contrôles négatifs sans créer de données.
 - Les opérations vidéos, devoirs, retours pédagogiques, tickets et ajustements ont été converties en RPC atomiques dans les sources Edge de la branche.
-- La lecture des objets Storage est maintenant alignée sur les droits des lignes documents : accès hybride pour les documents ordinaires, attribution active pour Premium, admin conservé. En TEST, la politique permissive de `premium-documents` a été remplacée ; en PRODUCTION, la politique manquante sur `ls-ressources` sera créée par la migration candidate.
+- La lecture des objets Storage est maintenant alignée sur les droits des lignes documents : accès hybride pour les documents ordinaires, attribution active pour Premium, admin conservé.
+- Le RPC `admin_upsert_daily_exercise`, absent de PRODUCTION malgré son appel par l'Edge Function active, est restauré dans une migration candidate ; les matières CAFOP/INFAS sont admises. En TEST, la politique permissive de `premium-documents` a été remplacée ; en PRODUCTION, la politique manquante sur `ls-ressources` sera créée par la migration candidate.
 - Le linter de sécurité TEST ne signale plus de fonction SECURITY DEFINER publique ; seul l'avertissement de protection contre les mots de passe compromis reste actif.
 - Le catalogue Premium reste vide jusqu'à validation du mapping des documents.
 - Les sources Edge de liste des paiements, options Premium, attribution Premium et validation d'inscription sont préparées sur la branche ; elles ne sont pas redéployées.
