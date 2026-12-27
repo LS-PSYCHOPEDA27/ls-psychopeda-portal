@@ -1,0 +1,49 @@
+name: Valider la branche de remédiation LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - sec-remediation-20261227-prod
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/validate-remediation-branch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/sec-remediation-20261227-prod'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier l'intégrité du diff
+        run: git diff --check origin/main...HEAD
+      - name: Vérifier les Edge Functions modifiées
+        run: |
+          set -euo pipefail
+          for fn in \
+            admin-list-payments \
+            admin-list-premium-options \
+            admin-grant-premium-access \
+            admin-update-inscription \
+            admin-upsert-course \
+            admin-upsert-video \
+            admin-upsert-homework \
+            admin-return-homework \
+            admin-update-support-ticket \
+            admin-update-payment-adjustment
+          do
+            deno check "supabase/functions/$fn/index.ts"
+          done
+      - name: Rappel de périmètre
+        run: |
+          echo "Validation statique uniquement."
+          echo "Aucune migration appliquée, aucune Edge Function déployée, aucune donnée modifiée."
