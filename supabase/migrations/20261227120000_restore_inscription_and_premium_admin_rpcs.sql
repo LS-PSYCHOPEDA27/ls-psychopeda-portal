@@ -137,13 +137,17 @@ declare
   v_document public.documents%rowtype;
   v_old public.premium_access%rowtype;
   v_new public.premium_access%rowtype;
- begin
+  v_code text;
+begin
   if p_admin_id is null
      or not exists (
        select 1 from public.profiles
        where id = p_admin_id and role = 'admin'
      ) then
     raise exception 'admin_required' using errcode = '42501';
+  end if;
+  if p_expires_at is not null and p_expires_at <= now() then
+    raise exception 'premium_expiry_must_be_future' using errcode = '22023';
   end if;
 
   select * into v_payment
@@ -170,6 +174,10 @@ declare
 
   if not found or not v_document.is_premium then
     raise exception 'premium_document_required' using errcode = '22023';
+  end if;
+  if not exists(select 1 from public.profiles pr where pr.id=v_payment.user_id
+    and pr.role='candidate' and pr.access_mode='active') then
+    raise exception 'premium_candidate_not_active' using errcode='55000';
   end if;
   v_code := v_payment.payment_type;
   if not exists(select 1 from public.premium_product_documents m
