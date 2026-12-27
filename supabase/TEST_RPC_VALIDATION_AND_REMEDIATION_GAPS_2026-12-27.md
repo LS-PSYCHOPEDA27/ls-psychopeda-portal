@@ -11,6 +11,8 @@ Les contrôles et migrations ci-dessous concernent exclusivement TEST. Aucun can
 3. `course_catalog_and_inscription_amount_lock_20261227` — version Supabase `20261227023647`.
 4. `atomic_admin_content_support_adjustments_20261227` — version Supabase `20261227023851`.
 5. `align_document_storage_entitlements_20261227` — version Supabase `20261227024639`.
+6. `email_only_pre_registration_admin_link_20261227` — version Supabase `20261227025053`.
+7. `profiles_candidate_code_compat_20261227` — version Supabase `20261227025109`.
 
 Ces migrations ont été préparées dans la branche de remédiation du dépôt officiel. Elles n'ont pas été appliquées à PRODUCTION.
 
@@ -42,6 +44,13 @@ Corrections principales :
 - Le déclencheur existant renseigne `verified_by` et `verified_at` et le journal de paiement est conservé dans la même transaction.
 - Les droits `partial` et `full` exigent respectivement au moins 10 000 et 20 000 F CFA de scolarité confirmée et vérifiée, rattachée à une inscription approuvée.
 - Les paiements en attente ou rejetés ne contribuent pas aux seuils.
+
+## Dossiers historiques et authentification e-mail
+- Le schéma `candidate_pre_registrations` a été ajouté en TEST sans aucune ligne artificielle.
+- L'ancien RPC `claim_candidate_pre_registration` ne lit plus le téléphone du JWT et ne lie plus de dossier automatiquement ; il demande une vérification manuelle.
+- Le nouveau `admin_link_candidate_pre_registration` exige un compte candidat avec e-mail confirmé, un administrateur, une note de vérification et une liaison unique.
+- L'Edge Function `admin-link-pre-registration` est préparée sur la branche, sans déploiement.
+- Les champs téléphone historiques ont été retirés de la réponse de la fonction Edge de liste des inscriptions ; celle-ci renvoie désormais les comptes candidats avec e-mail pour permettre une liaison contrôlée.
 
 ## Storage des documents
 La politique de lecture des objets Storage a été alignée sur la politique des lignes `documents` :
@@ -76,7 +85,7 @@ Cinq opérations qui écrivaient auparavant leur audit dans un appel REST sépar
 Le changement métier et son audit sont désormais dans la même transaction. Les instantanés d'audit ne copient pas le corps des devoirs, les URLs de lecture, les réponses de tickets ni les notes complètes de décision. Les transitions de tickets et d'ajustements sont vérifiées sous verrou.
 
 ## Tests exécutés sans données artificielles
-- Test négatif des quinze RPC sensibles : 15/15 ont refusé un acteur absent avec SQLSTATE `42501`.
+- Test négatif des seize RPC sensibles : 16/16 ont refusé un acteur absent avec SQLSTATE `42501`.
 - GitHub Actions validation statique #15 : `git diff --check` et `deno check` réussis pour les 17 Edge Functions de la liste de validation.
 - Contrôle des privilèges après migration.
 - Contrôle du linter sécurité Supabase après migration : le seul avertissement restant est `auth_leaked_password_protection`.
