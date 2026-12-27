@@ -9,6 +9,7 @@ Les contrôles et migrations ci-dessous concernent exclusivement TEST. Aucun can
 1. `admin_rpcs_audit_hybrid_premium_20261227` — version Supabase `20261227023243`.
 2. `revoke_public_audit_trigger_exec_20261227` — version Supabase `20261227023333`.
 3. `course_catalog_and_inscription_amount_lock_20261227` — version Supabase `20261227023647`.
+4. `atomic_admin_content_support_adjustments_20261227` — version Supabase `20261227023851`.
 
 Ces migrations ont été préparées dans la branche de remédiation du dépôt officiel. Elles n'ont pas été appliquées à PRODUCTION.
 
@@ -56,11 +57,21 @@ Un achat peut ouvrir plusieurs documents si chacun est explicitement associé au
 - Les montants `tuition_due` et `registration_fee` sont verrouillés dès qu'une inscription est approuvée ; une correction ultérieure devra passer par une procédure d'ajustement dédiée.
 - Les contrats de retour historiques sont préservés : booléen en TEST pour certaines RPC et JSONB en PRODUCTION.
 
+## RPC supplémentaires et audits atomiques
+Cinq opérations qui écrivaient auparavant leur audit dans un appel REST séparé utilisent maintenant des RPC transactionnelles :
+- `admin_upsert_video` ;
+- `admin_upsert_homework` ;
+- `admin_return_homework_submission` ;
+- `admin_update_support_ticket` ;
+- `admin_update_payment_adjustment`.
+
+Le changement métier et son audit sont désormais dans la même transaction. Les instantanés d'audit ne copient pas le corps des devoirs, les URLs de lecture, les réponses de tickets ni les notes complètes de décision. Les transitions de tickets et d'ajustements sont vérifiées sous verrou.
+
 ## Tests exécutés sans données artificielles
-- Test négatif des dix RPC sensibles : 10/10 ont refusé un acteur absent avec SQLSTATE `42501`.
+- Test négatif des quinze RPC sensibles : 15/15 ont refusé un acteur absent avec SQLSTATE `42501`.
 - Contrôle des privilèges après migration.
 - Contrôle du linter sécurité Supabase après migration : le seul avertissement restant est `auth_leaked_password_protection`.
-- Comptages TEST après migration : 0 paiement, 0 inscription approuvée, 0 cours, 0 mapping Premium, 0 lien paiement-document Premium, 0 attribution Premium.
+- Comptages TEST après migration : 0 paiement, 0 inscription approuvée, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien paiement-document Premium, 0 attribution Premium.
 
 Les parcours positifs nécessitant un vrai dossier, un paiement ou une attribution n'ont pas été exécutés : aucune donnée de test ne doit être inventée dans les environnements actifs.
 
