@@ -53,6 +53,7 @@ declare
   v_old jsonb;
   v_new jsonb;
   v_id text;
+  v_actor uuid := coalesce(auth.uid(),nullif(current_setting('app.audit_actor',true),'')::uuid);
 begin
   if tg_op = 'INSERT' then
     v_old := null;
@@ -151,7 +152,7 @@ begin
   end if;
 
   insert into public.admin_audit_log(table_name,record_id,action,actor_user_id,old_data,new_data)
-  values(tg_table_name,coalesce(v_id,'unknown'),tg_op,auth.uid(),v_old,v_new);
+  values(tg_table_name,coalesce(v_id,'unknown'),tg_op,v_actor,v_old,v_new);
 
   if tg_op = 'DELETE' then return old; end if;
   return new;
@@ -211,7 +212,10 @@ begin
   if p_decision='rejected' and v_payment.diagnostic_request_id is not null then
     select d.* into v_diag from public.diagnostic_requests d
     where d.id=v_payment.diagnostic_request_id and d.user_id=v_payment.user_id for update;
-    if not found then raise exception 'diagnostic_payment_link_lost' using errcode='55000'; end if;
+    if not found or v_diag.payment_status not in ('pending','rejected')
+       or v_payment.amount <> v_diag.service_amount then
+      raise exception 'diagnostic_payment_mismatch' using errcode='55000';
+    end if;
     v_diag_old := jsonb_build_object('payment_status',v_diag.payment_status,
       'payment_verified_at',v_diag.payment_verified_at,'request_status',v_diag.request_status);
   end if;
@@ -225,7 +229,10 @@ begin
     select s.* into v_service from public.candidate_service_requests s
     where s.id=v_payment.service_request_id and lower(s.email)=v_user_email
       and s.service_type=v_expected_service for update;
-    if not found then raise exception 'service_payment_link_lost' using errcode='55000'; end if;
+    if not found or v_service.payment_status not in ('pending','rejected')
+       or v_payment.amount <> v_service.expected_amount then
+      raise exception 'service_payment_mismatch' using errcode='55000';
+    end if;
     v_service_old := jsonb_build_object('payment_status',v_service.payment_status,
       'request_status',v_service.request_status,'service_type',v_service.service_type);
   end if;
@@ -414,6 +421,7 @@ begin
       raise exception 'registration_payment_not_confirmed' using errcode='55000';
     end if;
   end if;
+  perform set_config('app.audit_actor',p_admin_id::text,true);
   update public.inscriptions
   set status=p_status,
       admin_note=nullif(left(btrim(coalesce(p_admin_note,'')),500),''),
@@ -463,6 +471,10 @@ begin
   select * into v_payment from public.payments where id=p_payment_id for update;
   if not found or v_payment.status<>'confirmed' or v_payment.verified_at is null then
     raise exception 'payment_not_confirmed' using errcode='55000';
+  end if;
+  if not exists(select 1 from public.profiles pr where pr.id=v_payment.user_id
+    and pr.role='candidate' and pr.access_mode='active') then
+    raise exception 'premium_candidate_not_active' using errcode='55000';
   end if;
   if v_payment.payment_type not in ('coffre_fort','guides_premium')
      or v_payment.service_code is distinct from v_payment.payment_type
