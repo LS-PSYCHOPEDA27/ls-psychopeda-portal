@@ -1,5 +1,5 @@
 name: Valider la branche de remédiation LS-PSYCHOPEDA
-# Retest after type narrowing in finance and Premium option lists.
+# Retest after null-safe tuition amount validation.
 
 on:
   push:
