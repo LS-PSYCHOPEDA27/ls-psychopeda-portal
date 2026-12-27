@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     name: Déployer les Edge Functions officielles
     runs-on: ubuntu-latest
     environment: production
