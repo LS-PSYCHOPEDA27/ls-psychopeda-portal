@@ -1,5 +1,5 @@
 name: Valider la branche de remédiation LS-PSYCHOPEDA
-# Retest after tightening TypeScript identifier narrowing in finance list.
+# Retest after type narrowing in finance and Premium option lists.
 
 on:
   push:
