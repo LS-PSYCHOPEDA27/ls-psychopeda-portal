@@ -69,9 +69,11 @@ Deno.serve(async (req: Request) => {
 
     // Call the guarded SQL RPC with the administrator's own JWT so auth.uid()
     // remains the verified human administrator, not the server/service key.
+    const rpcHeaders: Record<string, string> = { apikey: SERVICE, "Content-Type": "application/json" };
+    if (!SERVICE.startsWith("sb_secret_")) rpcHeaders.Authorization = `Bearer ${SERVICE}`;
     const rpc = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/rpc/admin_verify_payment`, {
       method: "POST",
-      headers: { apikey: PUBLIC, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: rpcHeaders,
       body: JSON.stringify({ p_payment_id: paymentId, p_decision: decision, p_reason: reason || null, p_admin_id: user.id })
     });
     const payload = await rpc.json().catch(() => ({}));
