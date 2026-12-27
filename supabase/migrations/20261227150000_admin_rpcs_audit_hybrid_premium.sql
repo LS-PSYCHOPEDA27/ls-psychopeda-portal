@@ -417,7 +417,7 @@ grant execute on function public.admin_verify_payment(uuid,text,text,uuid) to au
 
 -- Registration approval requires the confirmed, verified registration payment
 -- linked to THIS inscription, not merely another inscription of the same user.
-create or replace function public.admin_update_candidate_inscription(
+create or replace function private.admin_update_candidate_inscription_internal(
   p_inscription_id uuid,
   p_status text,
   p_admin_note text,
@@ -478,6 +478,45 @@ begin
     'status',v_new.status,'approved_at',v_new.approved_at);
 end;
 $function$;
+-- Preserve TEST's historical boolean return and PRODUCTION's jsonb return.
+do $migration$
+declare v_return_type text;
+begin
+  select pg_get_function_result(p.oid) into v_return_type
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='admin_update_candidate_inscription'
+    and pg_get_function_identity_arguments(p.oid)='p_inscription_id uuid, p_status text, p_admin_note text, p_tuition_due integer, p_registration_fee integer, p_admin_id uuid'
+  limit 1;
+  drop function if exists public.admin_update_candidate_inscription(uuid,text,text,integer,integer,uuid);
+  if v_return_type='boolean' then
+    execute $ddl$
+      create function public.admin_update_candidate_inscription(
+        p_inscription_id uuid,p_status text,p_admin_note text,p_tuition_due integer,
+        p_registration_fee integer,p_admin_id uuid
+      ) returns boolean language sql security invoker set search_path=''
+      as $body$
+        select coalesce((private.admin_update_candidate_inscription_internal(
+          p_inscription_id,p_status,p_admin_note,p_tuition_due,p_registration_fee,p_admin_id)->>'ok')::boolean,false);
+      $body$
+    $ddl$;
+  else
+    execute $ddl$
+      create function public.admin_update_candidate_inscription(
+        p_inscription_id uuid,p_status text,p_admin_note text,p_tuition_due integer,
+        p_registration_fee integer,p_admin_id uuid
+      ) returns jsonb language sql security invoker set search_path=''
+      as $body$
+        select private.admin_update_candidate_inscription_internal(
+          p_inscription_id,p_status,p_admin_note,p_tuition_due,p_registration_fee,p_admin_id);
+      $body$
+    $ddl$;
+  end if;
+end;
+$migration$;
+revoke all on function private.admin_update_candidate_inscription_internal(uuid,text,text,integer,integer,uuid)
+  from public, anon, authenticated;
+grant execute on function private.admin_update_candidate_inscription_internal(uuid,text,text,integer,integer,uuid)
+  to service_role;
 revoke all on function public.admin_update_candidate_inscription(uuid,text,text,integer,integer,uuid)
   from public, anon, authenticated;
 grant execute on function public.admin_update_candidate_inscription(uuid,text,text,integer,integer,uuid)
