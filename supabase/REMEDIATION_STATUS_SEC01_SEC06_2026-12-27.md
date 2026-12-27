@@ -36,7 +36,7 @@ Constats et actions :
 - l'inventaire antérieur de la branche recensait les sources des 44 Edge Functions PRODUCTION ; quatre écarts de snapshots restent à réconcilier ;
 - les workflows de déploiement Supabase sont manuels ;
 - les workflows de déploiement PRODUCTION ont désormais une condition explicite `github.ref == refs/heads/main`, empêchant leur exécution depuis une branche de remédiation ;
-- le workflow financier/administratif préflighte et déploie désormais 25 fonctions explicitement listées, avec des boucles de préflight et de déploiement identiques ;
+- le workflow financier/administratif préflighte et déploie désormais 26 fonctions explicitement listées, avec des boucles de préflight et de déploiement identiques ; la nouvelle fonction de liaison historique est incluse mais n'est pas déployée.
 - le workflow de fonctions de paiement inclut désormais les sources de liste financière, d'options Premium, d'attribution Premium, de validation d'inscription, de vidéos, de devoirs, de retours pédagogiques, de tickets et d'ajustements ;
 - le workflow Pages publie uniquement depuis `main` ;
 - le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions.
@@ -70,9 +70,10 @@ Constats antérieurs :
 - l'identifiant unique du compte est l'e-mail ;
 - l'endpoint SMS historique répond 410 et ne doit plus être utilisé ;
 - TEST utilise un code OTP e-mail ;
-- PRODUCTION utilise encore un lien e-mail.
+- PRODUCTION utilise encore un lien e-mail ;
+- PRODUCTION contient 7 dossiers prévalidés non liés ; la table historique ne stocke pas d'e-mail et l'ancien RPC de liaison se base sur le téléphone du JWT.
 
-L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle de courriel restent à effectuer dans les paramètres/templates Auth. Aucun SMS ni e-mail de test n'a été envoyé pendant cette séquence.
+L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle de courriel restent à effectuer dans les paramètres/templates Auth. Le branchement automatique par téléphone est retiré de la migration candidate : le RPC historique retourne désormais une demande de vérification manuelle, et un nouvel Edge/RPC admin lie un dossier uniquement après confirmation de l'e-mail du candidat et attestation de vérification par un administrateur. La table TEST a été créée vide ; aucun des sept dossiers PRODUCTION n'a été modifié. Aucun SMS ni e-mail de test n'a été envoyé pendant cette séquence.
 
 ## Paiements hybrides et Premium — état complémentaire
 - Accès partiel : au moins 10 000 F CFA de scolarité confirmée et vérifiée.
@@ -92,7 +93,7 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
 - Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
 - Alignement des politiques Storage documents appliqué en TEST : `align_document_storage_entitlements_20261227` ; lecture des objets désormais soumise au même contrôle hybride/Premium que les lignes `documents`, et rôle candidat exigé.
-- Une validation Deno non déployante a été ajoutée. La validation initiale des 17 fonctions liées aux remédiations a réussi (GitHub Actions `#15`, commit `748297bf`). Le workflow a ensuite été élargi à l'ensemble des 44 sources suivies ; exécution `#26` en attente au dernier contrôle.
+- Une validation Deno non déployante a été ajoutée. La validation initiale des 17 fonctions liées aux remédiations a réussi (GitHub Actions `#15`, commit `748297bf`). Le workflow a ensuite été élargi à l'ensemble des 45 sources Edge suivies (44 actives + la nouvelle liaison historique) ; exécution `#26` en cours au dernier contrôle.
 - Les opérations vidéo, devoirs, retours pédagogiques, tickets et ajustements utilisent désormais des RPC transactionnelles ; aucun audit best-effort séparé n'est conservé dans leurs Edge Functions sources.
 - Comptages après migration TEST : 0 paiement, 0 document, 0 objet Storage Premium, 0 attribution Premium, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium.
 - Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
