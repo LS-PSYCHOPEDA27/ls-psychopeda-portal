@@ -36,6 +36,7 @@ Constats et actions :
 - l'inventaire antérieur de la branche recensait les sources des 44 Edge Functions PRODUCTION ; quatre écarts de snapshots restent à réconcilier ;
 - les workflows de déploiement Supabase sont manuels ;
 - les workflows de déploiement PRODUCTION ont désormais une condition explicite `github.ref == refs/heads/main`, empêchant leur exécution depuis une branche de remédiation ;
+- le workflow financier/administratif préflighte et déploie désormais 25 fonctions explicitement listées, avec des boucles de préflight et de déploiement identiques ;
 - le workflow de fonctions de paiement inclut désormais les sources de liste financière, d'options Premium, d'attribution Premium, de validation d'inscription, de vidéos, de devoirs, de retours pédagogiques, de tickets et d'ajustements ;
 - le workflow Pages publie uniquement depuis `main` ;
 - le workflow de smoke test production vérifie des réponses HTTP et des contrôles de compilation ; il n'applique pas les migrations SQL et ne remplace pas les tests de transactions.
@@ -88,6 +89,7 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Catalogue de matières et verrouillage des montants d'inscription appliqués en TEST : `course_catalog_and_inscription_amount_lock_20261227` (version `20261227023647`).
 - Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
 - Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
+- Une validation Deno non déployante a été ajoutée pour 18 Edge Functions. Première exécution : échec sur des types d'identifiants dans `admin-list-payments`; correction source effectuée, nouvelle exécution en attente.
 - Les opérations vidéo, devoirs, retours pédagogiques, tickets et ajustements utilisent désormais des RPC transactionnelles ; aucun audit best-effort séparé n'est conservé dans leurs Edge Functions sources.
 - Comptages après migration TEST : 0 paiement, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium, 0 attribution Premium.
 - Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
