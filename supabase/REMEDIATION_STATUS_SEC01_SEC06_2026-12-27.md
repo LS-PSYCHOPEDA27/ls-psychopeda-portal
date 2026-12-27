@@ -81,7 +81,8 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Le solde est recalculé et verrouillé au moment de la confirmation afin de prévenir le dépassement causé par plusieurs paiements en attente.
 - Le registre Premium autorise un paiement à couvrir plusieurs documents, mais uniquement si chaque document est associé explicitement au produit.
 - Le mapping Coffre-fort / Guides Premium est vide et attend une validation métier.
-- La politique de lecture des documents non Premium est corrigée en TEST pour appliquer les seuils hybrides ; PRODUCTION conserve l'ancienne politique tant que la migration n'est pas appliquée.
+- La politique de lecture des documents et des objets Storage non Premium est corrigée en TEST pour appliquer les seuils hybrides ; l'ancienne politique TEST qui permettait la lecture d'un objet Premium lié à n'importe quelle ligne `documents` a été remplacée.
+- PRODUCTION conserve encore l'ancienne politique de ligne et l'absence de lecture Storage pour `ls-ressources` tant que les migrations candidates ne sont pas appliquées.
 
 ## Migrations et tests
 - Migration de durcissement appliquée en TEST : `admin_rpcs_audit_hybrid_premium_20261227` (version Supabase `20261227023243`).
@@ -89,9 +90,10 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Catalogue de matières et verrouillage des montants d'inscription appliqués en TEST : `course_catalog_and_inscription_amount_lock_20261227` (version `20261227023647`).
 - Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
 - Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
+- Alignement des politiques Storage documents appliqué en TEST : `align_document_storage_entitlements_20261227` ; lecture des objets désormais soumise au même contrôle hybride/Premium que les lignes `documents`, et rôle candidat exigé.
 - Une validation Deno non déployante a été ajoutée pour 17 Edge Functions modifiées ou liées aux RPC revues. Exécution GitHub Actions `#15` réussie sur le commit `748297bf` : `git diff --check` et les 17 commandes `deno check` ont réussi.
 - Les opérations vidéo, devoirs, retours pédagogiques, tickets et ajustements utilisent désormais des RPC transactionnelles ; aucun audit best-effort séparé n'est conservé dans leurs Edge Functions sources.
-- Comptages après migration TEST : 0 paiement, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium, 0 attribution Premium.
+- Comptages après migration TEST : 0 paiement, 0 document, 0 objet Storage Premium, 0 attribution Premium, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium.
 - Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
 - PRODUCTION : aucune migration appliquée, aucune fonction redéployée, aucune donnée modifiée.
 
