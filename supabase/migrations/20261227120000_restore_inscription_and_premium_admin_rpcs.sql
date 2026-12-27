@@ -1,12 +1,10 @@
 -- Production remediation draft: restore missing inscription and premium-access RPCs.
 -- This file is committed to the remediation branch only. It is NOT applied to Supabase.
 
--- Bind a confirmed premium payment to at most one document entitlement.
+-- Record the source payment for audit and traceability. A single Premium
+-- purchase may cover multiple documents; do not impose global uniqueness.
 alter table public.premium_access
   add column if not exists source_payment_id uuid references public.payments(id) on delete set null;
-create unique index if not exists premium_access_source_payment_unique
-  on public.premium_access(source_payment_id)
-  where source_payment_id is not null;
 
 create or replace function public.admin_update_candidate_inscription(
   p_inscription_id uuid,
@@ -119,8 +117,7 @@ declare
   v_document public.documents%rowtype;
   v_old public.premium_access%rowtype;
   v_new public.premium_access%rowtype;
-  v_payment_access public.premium_access%rowtype;
-begin
+ begin
   if p_admin_id is null
      or not exists (
        select 1 from public.profiles
@@ -140,6 +137,7 @@ begin
   end if;
 
   if v_payment.payment_type not in ('coffre_fort','guides_premium')
+     or v_payment.service_code is distinct from v_payment.payment_type
      or (v_payment.payment_type = 'coffre_fort' and v_payment.amount <> 1000)
      or (v_payment.payment_type = 'guides_premium' and v_payment.amount <> 5000) then
     raise exception 'payment_not_premium' using errcode = '22023';
@@ -154,17 +152,7 @@ begin
     raise exception 'premium_document_required' using errcode = '22023';
   end if;
 
-  select * into v_payment_access
-  from public.premium_access
-  where source_payment_id = p_payment_id
-  for update;
-
-  if found and (v_payment_access.user_id <> v_payment.user_id
-                or v_payment_access.document_id <> p_document_id) then
-    raise exception 'premium_payment_already_used' using errcode = '23505';
-  end if;
-
-  select * into v_old
+   select * into v_old
   from public.premium_access
   where user_id = v_payment.user_id
     and document_id = p_document_id
