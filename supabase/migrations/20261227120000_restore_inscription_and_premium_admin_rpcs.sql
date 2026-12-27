@@ -1,6 +1,13 @@
 -- Production remediation draft: restore missing inscription and premium-access RPCs.
 -- This file is committed to the remediation branch only. It is NOT applied to Supabase.
 
+-- Bind a confirmed premium payment to at most one document entitlement.
+alter table public.premium_access
+  add column if not exists source_payment_id uuid references public.payments(id) on delete set null;
+create unique index if not exists premium_access_source_payment_unique
+  on public.premium_access(source_payment_id)
+  where source_payment_id is not null;
+
 create or replace function public.admin_update_candidate_inscription(
   p_inscription_id uuid,
   p_status text,
@@ -112,6 +119,7 @@ declare
   v_document public.documents%rowtype;
   v_old public.premium_access%rowtype;
   v_new public.premium_access%rowtype;
+  v_payment_access public.premium_access%rowtype;
 begin
   if p_admin_id is null
      or not exists (
@@ -146,16 +154,27 @@ begin
     raise exception 'premium_document_required' using errcode = '22023';
   end if;
 
+  select * into v_payment_access
+  from public.premium_access
+  where source_payment_id = p_payment_id
+  for update;
+
+  if found and (v_payment_access.user_id <> v_payment.user_id
+                or v_payment_access.document_id <> p_document_id) then
+    raise exception 'premium_payment_already_used' using errcode = '23505';
+  end if;
+
   select * into v_old
   from public.premium_access
   where user_id = v_payment.user_id
     and document_id = p_document_id
   for update;
 
-  insert into public.premium_access(user_id,document_id,active,expires_at)
-  values(v_payment.user_id,p_document_id,true,p_expires_at)
+  insert into public.premium_access(user_id,document_id,active,expires_at,source_payment_id)
+  values(v_payment.user_id,p_document_id,true,p_expires_at,p_payment_id)
   on conflict(user_id,document_id)
-  do update set active = true, expires_at = excluded.expires_at
+  do update set active = true, expires_at = excluded.expires_at,
+                source_payment_id = coalesce(public.premium_access.source_payment_id, excluded.source_payment_id)
   returning * into v_new;
 
   insert into public.admin_audit_log(
