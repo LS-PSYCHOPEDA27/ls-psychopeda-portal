@@ -36,6 +36,6 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT_REF="gsjuduwnqnrpaxrekiwc"
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription admin-upsert-video admin-upsert-homework admin-return-homework admin-update-support-ticket admin-update-payment-adjustment public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
