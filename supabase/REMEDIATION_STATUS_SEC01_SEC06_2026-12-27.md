@@ -61,7 +61,9 @@ La fonction de liste financière a été ajoutée au workflow manuel protégé, 
 
 Dernier constat de revue : durée de session PRODUCTION configurée à 365 jours et limitation de débit Auth insuffisante/non configurée selon le contrôle antérieur. Ces paramètres relèvent de la configuration Auth du projet, pas d'une migration SQL.
 
-Aucune modification n'a été faite. La configuration devra être resserrée dans Supabase Auth, puis vérifiée sur les parcours e-mail, connexion et récupération de session. Les valeurs cibles doivent être décidées avant l'application pour éviter de déconnecter les utilisateurs de manière imprévue.
+Aucune modification n'a été faite à la durée des sessions Auth PRODUCTION ni à ses limites de connexion. La configuration devra être resserrée dans Supabase Auth, puis vérifiée sur les parcours e-mail, connexion et récupération de session. Les valeurs cibles doivent être décidées avant l'application pour éviter de déconnecter les utilisateurs de manière imprévue.
+
+À distinguer de la session Auth : le jeton visiteur des exercices est maintenant limité à 24 heures dans la source Edge de remédiation, avec quotas IP/appareil ; sa migration de rate limit est appliquée en TEST, mais ni la migration ni l'Edge Function ne sont déployées en PRODUCTION.
 
 ## SEC-06 — Authentification e-mail OTP et SMS
 **Statut : PARTIEL — alignement PRODUCTION requis.**
