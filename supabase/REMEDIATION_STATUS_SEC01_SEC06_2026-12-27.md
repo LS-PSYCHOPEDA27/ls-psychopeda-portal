@@ -93,7 +93,7 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
 - Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
 - Alignement des politiques Storage documents appliqué en TEST : `align_document_storage_entitlements_20261227` ; lecture des objets désormais soumise au même contrôle hybride/Premium que les lignes `documents`, et rôle candidat exigé.
-- Une validation Deno non déployante a été ajoutée. La validation initiale des 17 fonctions liées aux remédiations a réussi (GitHub Actions `#15`, commit `748297bf`). Le workflow a ensuite été élargi à l'ensemble des 45 sources Edge suivies (44 actives + la nouvelle liaison historique) ; exécution `#26` en cours au dernier contrôle.
+- Une validation Deno non déployante a été ajoutée. La validation initiale des 17 fonctions liées aux remédiations a réussi (GitHub Actions `#15`, commit `748297bf`). Le workflow a ensuite été élargi à l'ensemble des 45 sources Edge suivies (44 actives + la nouvelle liaison historique) ; exécution GitHub Actions `#39` réussie sur le commit `fa901c1e`, avec `git diff --check` et les 45 commandes `deno check` validés.
 - Les opérations vidéo, devoirs, retours pédagogiques, tickets et ajustements utilisent désormais des RPC transactionnelles ; aucun audit best-effort séparé n'est conservé dans leurs Edge Functions sources.
 - Comptages après migration TEST : 0 paiement, 0 document, 0 objet Storage Premium, 0 attribution Premium, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium.
 - Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
