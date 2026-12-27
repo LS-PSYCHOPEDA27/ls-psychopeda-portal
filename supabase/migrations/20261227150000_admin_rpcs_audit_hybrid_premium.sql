@@ -374,7 +374,7 @@ $function$;
 -- Keep the exposed PostgREST entry point SECURITY INVOKER. The protected
 -- implementation lives in the non-exposed private schema; auth.uid() remains
 -- the end-user JWT subject through this wrapper.
-grant usage on schema private to authenticated;
+grant usage on schema private to authenticated, service_role;
 revoke all on function private.admin_verify_payment_internal(uuid,text,text,uuid) from public, anon;
 grant execute on function private.admin_verify_payment_internal(uuid,text,text,uuid)
   to authenticated, service_role;
@@ -524,7 +524,7 @@ grant execute on function public.admin_update_candidate_inscription(uuid,text,te
 
 -- Premium entitlement: only a verified matching product payment may unlock a
 -- document explicitly mapped to that product. The mapping table starts empty.
-create or replace function public.admin_grant_premium_access(
+create or replace function private.admin_grant_premium_access_internal(
   p_payment_id uuid,
   p_document_id uuid,
   p_admin_id uuid,
@@ -590,6 +590,43 @@ begin
     'active',v_new.active,'expires_at',v_new.expires_at);
 end;
 $function$;
+-- Preserve TEST's historical boolean return and PRODUCTION's jsonb return.
+do $migration$
+declare v_return_type text;
+begin
+  select pg_get_function_result(p.oid) into v_return_type
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='admin_grant_premium_access'
+    and pg_get_function_identity_arguments(p.oid)='p_payment_id uuid, p_document_id uuid, p_admin_id uuid, p_expires_at timestamp with time zone'
+  limit 1;
+  drop function if exists public.admin_grant_premium_access(uuid,uuid,uuid,timestamptz);
+  if v_return_type='boolean' then
+    execute $ddl$
+      create function public.admin_grant_premium_access(
+        p_payment_id uuid,p_document_id uuid,p_admin_id uuid,p_expires_at timestamptz default null
+      ) returns boolean language sql security invoker set search_path=''
+      as $body$
+        select coalesce((private.admin_grant_premium_access_internal(
+          p_payment_id,p_document_id,p_admin_id,p_expires_at)->>'ok')::boolean,false);
+      $body$
+    $ddl$;
+  else
+    execute $ddl$
+      create function public.admin_grant_premium_access(
+        p_payment_id uuid,p_document_id uuid,p_admin_id uuid,p_expires_at timestamptz default null
+      ) returns jsonb language sql security invoker set search_path=''
+      as $body$
+        select private.admin_grant_premium_access_internal(
+          p_payment_id,p_document_id,p_admin_id,p_expires_at);
+      $body$
+    $ddl$;
+  end if;
+end;
+$migration$;
+revoke all on function private.admin_grant_premium_access_internal(uuid,uuid,uuid,timestamptz)
+  from public, anon, authenticated;
+grant execute on function private.admin_grant_premium_access_internal(uuid,uuid,uuid,timestamptz)
+  to service_role;
 revoke all on function public.admin_grant_premium_access(uuid,uuid,uuid,timestamptz)
   from public, anon, authenticated;
 grant execute on function public.admin_grant_premium_access(uuid,uuid,uuid,timestamptz)
