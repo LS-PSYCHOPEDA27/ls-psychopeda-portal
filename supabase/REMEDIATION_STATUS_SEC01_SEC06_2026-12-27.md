@@ -89,7 +89,7 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Catalogue de matières et verrouillage des montants d'inscription appliqués en TEST : `course_catalog_and_inscription_amount_lock_20261227` (version `20261227023647`).
 - Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
 - Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
-- Une validation Deno non déployante a été ajoutée pour 18 Edge Functions. Première exécution : échec sur des types d'identifiants dans `admin-list-payments`; correction source effectuée, nouvelle exécution en attente.
+- Une validation Deno non déployante a été ajoutée pour 17 Edge Functions modifiées ou liées aux RPC revues. Exécution GitHub Actions `#15` réussie sur le commit `748297bf` : `git diff --check` et les 17 commandes `deno check` ont réussi.
 - Les opérations vidéo, devoirs, retours pédagogiques, tickets et ajustements utilisent désormais des RPC transactionnelles ; aucun audit best-effort séparé n'est conservé dans leurs Edge Functions sources.
 - Comptages après migration TEST : 0 paiement, 0 cours, 0 vidéo, 0 devoir, 0 ticket, 0 ajustement, 0 ligne d'audit, 0 mapping Premium, 0 lien Premium, 0 attribution Premium.
 - Linter sécurité TEST : seul `auth_leaked_password_protection` reste.
