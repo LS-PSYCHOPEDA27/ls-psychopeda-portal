@@ -199,3 +199,44 @@ revoke all on function public.admin_grant_premium_access(uuid,uuid,uuid,timestam
   from public, anon, authenticated;
 grant execute on function public.admin_grant_premium_access(uuid,uuid,uuid,timestamptz)
   to service_role;
+
+
+-- Align non-premium document reads with the 10,000 / 20,000 F CFA
+-- partial/full access policy. Premium documents remain governed by their
+-- individual premium_access entitlement, independently of tuition tier.
+drop policy if exists documents_read_entitled_admin on public.documents;
+create policy documents_read_entitled_admin
+on public.documents
+for select
+to authenticated
+using (
+  (select private.is_admin())
+  or exists (
+    select 1
+    from public.profiles pr
+    where pr.id = (select auth.uid())
+      and (
+        pr.role <> 'candidate'
+        or (
+          pr.access_mode = 'active'
+          and (
+            (
+              not documents.is_premium
+              and (select private.candidate_can_access_content_level(documents.access_level))
+            )
+            or (
+              documents.is_premium
+              and exists (
+                select 1
+                from public.premium_access pa
+                where pa.document_id = documents.id
+                  and pa.user_id = (select auth.uid())
+                  and pa.active
+                  and (pa.expires_at is null or pa.expires_at > now())
+              )
+            )
+          )
+        )
+      )
+  )
+);
