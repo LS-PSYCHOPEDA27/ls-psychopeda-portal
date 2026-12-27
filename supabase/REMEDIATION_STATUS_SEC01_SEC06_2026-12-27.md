@@ -88,6 +88,7 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 - Migration de durcissement appliquée en TEST : `admin_rpcs_audit_hybrid_premium_20261227` (version Supabase `20261227023243`).
 - Révocation d'EXECUTE sur le trigger d'audit appliquée en TEST : `revoke_public_audit_trigger_exec_20261227` (version `20261227023333`).
 - Catalogue de matières et verrouillage des montants d'inscription appliqués en TEST : `course_catalog_and_inscription_amount_lock_20261227` (version `20261227023647`).
+- Alignement des droits de lecture Storage documents appliqué en TEST : `align_document_storage_entitlements_20261227` (version `20261227024639`).
 - Test négatif : 15/15 RPC refusent un acteur absent avec SQLSTATE `42501`.
 - Migration TEST supplémentaire : `atomic_admin_content_support_adjustments_20261227` (version `20261227023851`).
 - Alignement des politiques Storage documents appliqué en TEST : `align_document_storage_entitlements_20261227` ; lecture des objets désormais soumise au même contrôle hybride/Premium que les lignes `documents`, et rôle candidat exigé.
