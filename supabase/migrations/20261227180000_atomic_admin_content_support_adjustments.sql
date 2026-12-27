@@ -37,9 +37,12 @@ begin
   if char_length(btrim(coalesce(p_title,''))) not between 3 and 180
      or p_subject is null or p_subject not in ('logique','sgfp','psychopedagogie','opaj','mise_au_net',
        'culture_generale','francais','mathematiques','biologie','ecm','tests_psychotechnique')
-     or p_content_type not in ('cours','correction','methodologie','evaluation','rattrapage')
-     or p_provider not in ('unconfigured','self_hosted','youtube_unlisted','vimeo','other')
-     or p_access_level not in ('free','partial','full')
+     or char_length(coalesce(p_description,''))>3000
+     or char_length(coalesce(p_formation,''))>160
+     or char_length(coalesce(p_playback_url,''))>2000
+     or p_content_type is null or p_content_type not in ('cours','correction','methodologie','evaluation','rattrapage')
+     or p_provider is null or p_provider not in ('unconfigured','self_hosted','youtube_unlisted','vimeo','other')
+     or p_access_level is null or p_access_level not in ('free','partial','full')
      or coalesce(p_position,0)<0
      or (p_playback_url is not null and p_playback_url !~* '^https://')
      or (v_published and (p_provider='unconfigured' or nullif(btrim(coalesce(p_playback_url,'')),'') is null))
@@ -99,7 +102,7 @@ begin
      or p_subject is null or p_subject not in ('logique','sgfp','psychopedagogie','opaj','mise_au_net',
        'culture_generale','francais','mathematiques','biologie','ecm','tests_psychotechnique')
      or char_length(btrim(coalesce(p_formation,''))) not between 2 and 160
-     or p_assignment_type not in ('devoir','evaluation','examen_blanc','positionnement') then
+     or p_assignment_type is null or p_assignment_type not in ('devoir','evaluation','examen_blanc','positionnement') then
     raise exception 'invalid_homework_assignment' using errcode='22023';
   end if;
   if p_assignment_id is null then
@@ -175,7 +178,7 @@ begin
   if p_admin_id is null or not exists(select 1 from public.profiles where id=p_admin_id and role='admin') then
     raise exception 'admin_required' using errcode='42501';
   end if;
-  if p_status not in ('received','in_progress','waiting_candidate','resolved','closed')
+  if p_status is null or p_status not in ('received','in_progress','waiting_candidate','resolved','closed')
      or char_length(coalesce(p_message,''))>5000 then
     raise exception 'invalid_support_ticket_update' using errcode='22023';
   end if;
@@ -220,7 +223,7 @@ begin
   if p_admin_id is null or not exists(select 1 from public.profiles where id=p_admin_id and role='admin') then
     raise exception 'admin_required' using errcode='42501';
   end if;
-  if p_status not in ('approved','rejected','processed')
+  if p_status is null or p_status not in ('approved','rejected','processed')
      or char_length(coalesce(p_note,''))>2000
      or char_length(coalesce(p_resolution_reference,''))>160 then
     raise exception 'invalid_adjustment_decision' using errcode='22023';
