@@ -112,3 +112,33 @@ L'alignement PRODUCTION vers le code OTP e-mail et la vérification du modèle d
 7. Valider le mapping exact Coffre-fort / Guides Premium vers les documents.
 
 **État final : TEST_SCHEMA_HARDENED — PRODUCTION_UNCHANGED — NO_DEPLOYMENT — NO_MERGE — OPENING_BLOCKED_PENDING_SEC01_TO_SEC06.**
+
+
+## Mise à jour complémentaire — RPC, paiements, audit et droits hybrides
+
+### Corrections ajoutées à la branche et appliquées en TEST
+- Migration `20261227233000_atomic_payment_verification_audit.sql` : déclencheur BEFORE sur `payments.status` qui renseigne `verified_by` et `verified_at` lors d'une décision, refuse les décisions terminales modifiées ensuite et exige un acteur admin/finance_agent ; déclencheurs AFTER d'audit atomique sur `payments`, `inscriptions`, `diagnostic_requests` et `candidate_service_requests`.
+- Migration `20261227240000_unify_verified_hybrid_document_entitlements.sql` : seuils fixes de 10 000 F CFA / 20 000 F CFA ; exigence `status='confirmed'` ET `verified_at IS NOT NULL` pour scolarité et frais d'inscription ; contrôle de la formation, du cours publié et de l'attribution Premium ; remplacement des deux politiques SELECT permissives de `documents` par une politique unifiée et alignement de Storage sur le même contrôle.
+- Migration `20261227250000_lockdown_payment_verification_rpc.sql` : la RPC publique `admin_verify_payment` n'est plus exécutable par `authenticated` ni `anon`, uniquement par `service_role`. Le wrapper SQL valide à nouveau le rôle de l'acteur ; l'Edge Function vérifie d'abord la session humaine et le rôle admin/finance_agent, puis appelle la RPC avec la clé serveur. L'identité vérifiée est portée dans le contexte local de la transaction.
+- Le nom de la migration d'audit a été décalé à `20261227233000` pour éviter le conflit de version avec le catalogue quotidien déjà nommé `20261227230000`.
+
+### Contrôles TEST après ces changements
+- Les trois nouvelles migrations apparaissent dans l'historique TEST (versions Supabase : `20261227125713`, `20261227125800`, `20261227125904`).
+- ACL de `public.admin_verify_payment` : `authenticated_exec=false`, `anon_exec=false`, `service_role_exec=true`.
+- Huit contrôles négatifs exécutés sur les RPC de cours, leçons, annonces, demandes d'Auscultation, clôture d'Auscultation, réservations Moteur d'urgence, campagnes et validation de paiement : **8/8 refus avec SQLSTATE 42501** pour acteur absent.
+- Les déclencheurs d'audit sont présents sur les quatre tables ciblées ; le déclencheur de vérification des paiements est présent.
+- Les politiques SELECT de `documents` sont maintenant unifiées ; Storage utilise `private.candidate_can_access_document`.
+- Linter TEST : seul avertissement restant `auth_leaked_password_protection` (SEC-01).
+- Comptages TEST vérifiés : 0 paiement, 0 document, 0 attribution Premium, 0 mapping Premium et 0 ligne d'audit. Aucun enregistrement artificiel n'a été créé.
+
+### Paiements et transitions — garanties structurelles
+- La référence de paiement est déjà protégée par un index unique sur `payments.reference` ; un index partiel supplémentaire ne remplace pas cette contrainte.
+- La confirmation de scolarité verrouille l'inscription et recalcule les paiements confirmés/vérifiés avant d'accepter le nouveau montant ; une seconde confirmation concurrente ne peut donc pas dépasser le solde.
+- Les transitions de paiement sont limitées à `pending → confirmed` ou `pending → rejected` ; les décisions terminales sont immuables via le nouveau déclencheur.
+- Les tests positifs de transaction et les tests de concurrence ne sont pas exécutables sans lignes de paiement/dossiers de test ; ils restent à réaliser dans un environnement TEST isolé autorisé. Aucun faux paiement n'a été créé.
+
+### Réserves restantes
+- Le mapping des documents associés à `coffre_fort` et `guides_premium` reste vide : validation métier de la Direction requise.
+- La validation GitHub Actions sur le HEAD après les derniers commits n'a pas encore été observée ; les runs connus #39/#55 sont antérieurs à ces modifications. Le workflow de validation existe mais aucun résultat de run récent n'est retourné pour les derniers commits.
+- SEC-01 à SEC-06 restent des conditions préalables à l'ouverture ; SEC-01 nécessite notamment une décision de forfait Supabase et SEC-05/SEC-06 des réglages Auth contrôlés.
+- Aucune migration ni Edge Function de cette séquence n'a été appliquée/déployée en PRODUCTION. Aucun merge ni déploiement Pages.
