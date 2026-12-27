@@ -1,8 +1,8 @@
 # Dossier complémentaire — RPC administratives, audit et Premium
 
-Date : 2026-12-27  
-Dépôt : `LS-PSYCHOPEDA27/ls-psychopeda-portal`  
-Branche : `sec-remediation-20261227-prod`  
+Date : 2026-12-27
+Dépôt : `LS-PSYCHOPEDA27/ls-psychopeda-portal`
+Branche : `sec-remediation-20261227-prod`
 Statut : `SPECIFICATION DE REMÉDIATION — NON EXÉCUTABLE — NON DÉPLOYÉE`
 
 ## 1. Périmètre et garantie de séparation
