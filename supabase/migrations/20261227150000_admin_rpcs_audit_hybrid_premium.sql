@@ -158,6 +158,7 @@ begin
   return new;
 end;
 $function$;
+revoke all on function public.write_admin_audit_log() from public, anon, authenticated;
 
 -- Explicitly fail closed when no profile exists. The BEFORE/AFTER triggers
 -- continue to stamp verified_by/verified_at and write the atomic payment audit.
