@@ -26,11 +26,11 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription admin-upsert-video admin-upsert-homework admin-return-homework admin-update-support-ticket admin-update-payment-adjustment admin-upsert-course admin-upsert-lesson admin-upsert-announcement admin-update-diagnostic-request admin-review-urgent-engine-reservation admin-upsert-urgent-engine-campaign admin-list-inscriptions admin-update-service-request admin-link-pre-registration public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription admin-upsert-video admin-upsert-homework admin-return-homework admin-update-support-ticket admin-update-payment-adjustment admin-upsert-course admin-upsert-lesson admin-upsert-announcement admin-update-diagnostic-request admin-review-urgent-engine-reservation admin-upsert-urgent-engine-campaign admin-list-inscriptions admin-update-service-request admin-link-pre-registration admin-dashboard-metrics candidate-portal-api daily-exercise-visitor public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             test -s "supabase/functions/$fn/index.ts"
           done
           supabase projects list
-      - name: Déployer uniquement les vingt-six fonctions explicitement autorisées
+      - name: Déployer uniquement les vingt-neuf fonctions explicitement autorisées
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
