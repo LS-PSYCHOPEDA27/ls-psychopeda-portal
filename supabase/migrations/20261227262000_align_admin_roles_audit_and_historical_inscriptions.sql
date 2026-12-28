@@ -90,6 +90,9 @@ begin
 end;
 $function$;
 revoke all on function private.stamp_payment_verification() from public, anon, authenticated;
+-- Retire the obsolete private verifier; the service-only internal RPC is canonical.
+revoke all on function private.admin_verify_payment(uuid,text,text) from public, anon, authenticated;
+grant execute on function private.admin_verify_payment(uuid,text,text) to service_role;
 
 -- Approval must be backed by a verified registration payment linked to this
 -- exact dossier. Unlinked historical dossiers do not receive a generated account code.
@@ -118,6 +121,9 @@ begin
     end if;
 
     if new.user_id is not null then
+      if to_regclass('public.lsp27_candidate_number_seq') is null then
+        raise exception 'candidate_code_sequence_missing' using errcode = '55000';
+      end if;
       update public.profiles
       set candidate_code = coalesce(
         candidate_code,
@@ -130,6 +136,11 @@ begin
   return new;
 end;
 $function$;
+
+drop trigger if exists inscriptions_assign_candidate_code on public.inscriptions;
+create trigger inscriptions_assign_candidate_code
+before update of status on public.inscriptions
+for each row execute function public.assign_candidate_code_on_approval();
 
 -- Keep the RPC approval check bound to this inscription, while allowing an
 -- unlinked historical dossier to match only a payment explicitly linked to its ID.
