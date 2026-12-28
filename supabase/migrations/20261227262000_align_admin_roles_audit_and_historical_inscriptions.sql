@@ -90,9 +90,15 @@ begin
 end;
 $function$;
 revoke all on function private.stamp_payment_verification() from public, anon, authenticated;
--- Retire the obsolete private verifier; the service-only internal RPC is canonical.
-revoke all on function private.admin_verify_payment(uuid,text,text) from public, anon, authenticated;
-grant execute on function private.admin_verify_payment(uuid,text,text) to service_role;
+-- Retire the obsolete private verifier when present; the service-only internal RPC is canonical.
+do $legacy_payment_rpc$
+begin
+  if to_regprocedure('private.admin_verify_payment(uuid,text,text)') is not null then
+    revoke all on function private.admin_verify_payment(uuid,text,text) from public, anon, authenticated;
+    grant execute on function private.admin_verify_payment(uuid,text,text) to service_role;
+  end if;
+end;
+$legacy_payment_rpc$;
 
 -- Approval must be backed by a verified registration payment linked to this
 -- exact dossier. Unlinked historical dossiers do not receive a generated account code.
