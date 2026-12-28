@@ -7,7 +7,7 @@ function h(o:string){return {"Content-Type":"application/json; charset=utf-8","C
 function out(s:number,b:Record<string,unknown>,headers:HeadersInit){return new Response(JSON.stringify(b),{status:s,headers})}
 async function db(path:string){const headers:Record<string,string>={apikey:KEY,"Content-Type":"application/json"};if(!KEY.startsWith("sb_secret_"))headers.Authorization=`Bearer ${KEY}`;return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{headers})}
 async function auth(token:string){const r=await fetch(`${BASE.replace(/\/$/,"")}/auth/v1/user`,{headers:{apikey:KEY,Authorization:`Bearer ${token}`}});return r.ok?await r.json():null}
-async function paymentAccess(userId:string){const r=await db(`profiles?id=eq.${encodeURIComponent(userId)}&select=role&limit=1`);if(!r.ok)throw new Error("ROLE_LOOKUP_FAILED");const role=(await r.json())[0]?.role;return {allowed:role==="admin"||role==="finance_agent",isAdmin:role==="admin"}}
+async function paymentAccess(userId:string){const r=await db(`profiles?id=eq.${encodeURIComponent(userId)}&select=*&limit=1`);if(!r.ok)throw new Error("ROLE_LOOKUP_FAILED");const p=(await r.json())[0]??{};const roles=Array.isArray(p.roles)?p.roles:[];const isAdmin=p.role==="admin"||roles.includes("admin");const isFinance=p.role==="finance_agent"||roles.includes("finance_agent");return {allowed:isAdmin||isFinance,isAdmin}}
 function uniqueIds(values:unknown[]):string[]{return [...new Set(values.filter((x):x is string=>typeof x==="string"&&x.length>0))]}
 function phone(v:unknown){const d=String(v??"").replace(/\D/g,"");const n=d.startsWith("225")?d.slice(3):d;if(!/^(01|05|07)\d{8}$/.test(n))throw new Error("PHONE_INVALID");return `+225${n}`}
 
