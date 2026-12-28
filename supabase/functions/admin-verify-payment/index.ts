@@ -37,9 +37,13 @@ async function authenticate(token: string) {
 async function profileRole(userId: string) {
   const headers = new Headers({ apikey: SERVICE, "Content-Type": "application/json" });
   if (!SERVICE.startsWith("sb_secret_")) headers.set("Authorization", `Bearer ${SERVICE}`);
-  const response = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role&limit=1`, { headers });
+  const response = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*&limit=1`, { headers });
   if (!response.ok) throw new Error("ADMIN_PROFILE_LOOKUP_FAILED");
-  return (await response.json())[0]?.role ?? null;
+  const profile = (await response.json())[0];
+  if (profile?.role === "admin" || profile?.role === "finance_agent") return profile.role;
+  if (Array.isArray(profile?.roles) && profile.roles.includes("admin")) return "admin";
+  if (Array.isArray(profile?.roles) && profile.roles.includes("finance_agent")) return "finance_agent";
+  return null;
 }
 
 Deno.serve(async (req: Request) => {
