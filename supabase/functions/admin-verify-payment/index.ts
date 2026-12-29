@@ -40,9 +40,14 @@ async function profileRole(userId: string) {
   const response = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*&limit=1`, { headers });
   if (!response.ok) throw new Error("ADMIN_PROFILE_LOOKUP_FAILED");
   const profile = (await response.json())[0];
-  if (profile?.role === "admin" || profile?.role === "finance_agent") return profile.role;
-  if (Array.isArray(profile?.roles) && profile.roles.includes("admin")) return "admin";
-  if (Array.isArray(profile?.roles) && profile.roles.includes("finance_agent")) return "finance_agent";
+  if (profile?.role === "admin") return "admin";
+  const roleCheck = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/rpc/has_finance_agent_access`, {
+    method: "POST",
+    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user_id: userId })
+  });
+  if (!roleCheck.ok) throw new Error("FINANCE_ROLE_LOOKUP_FAILED");
+  if (await roleCheck.json() === true) return "finance_agent";
   return null;
 }
 
