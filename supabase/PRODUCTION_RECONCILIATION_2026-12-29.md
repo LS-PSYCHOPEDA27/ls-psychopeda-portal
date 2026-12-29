@@ -29,3 +29,18 @@ TEST has 340 public-table columns and PRODUCTION has 352. Differences include TE
 ## Deployment boundary
 
 Only Edge Functions whose schema and runtime dependencies have been verified may be deployed. The remaining TEST-only functions are not bulk-deployed. The PRODUCTION payments table currently contains no payment rows, so a real payment confirmation/rejection scenario cannot be exercised yet. No candidate, payment, inscription or content rows were fabricated or migrated by this reconciliation.
+
+
+## Tests finaux réalisés — 29 décembre 2026
+
+- RPC financière : smoke test SQL non-mutatif réussi avec un identifiant de paiement inexistant; l'administrateur autorisé passe le contrôle d'identité/role puis reçoit `payment_not_found`; un profil candidat est refusé.
+- Privilèges RPC : `anon=false`, `authenticated=false`, `service_role=true`.
+- Paiements : aucune ligne en PRODUCTION au moment du contrôle; aucune transaction réelle n'a donc été confirmée ou rejetée pour tester les transitions métier.
+- Écriture directe sur `payments` : UPDATE et INSERT non accordés à `authenticated`; UPDATE accordé à `service_role`.
+- RLS des accès : fonctions d'accès aux cours et documents exécutables par `authenticated`, jamais par `anon`; stockage privé des documents relié au même contrôle d'accès.
+- Index unique de référence : présent. Tables de correspondance Premium : RLS activé et droits réservés à `service_role`; aucun document n'a été associé automatiquement.
+- Rôles PRODUCTION : deux profils admin et deux profils candidate; aucun profil `finance_agent` n'est actuellement configuré. Les droits dédiés d'un agent financier ne peuvent donc pas être validés avec un compte réel.
+- Supabase Security Advisor : aucun problème critique détecté; un avertissement reste ouvert, la protection contre les mots de passe compromis étant désactivée.
+- Supabase Health Advisor : aucun problème détecté.
+- Edge Function `admin-verify-payment` : version 4 active. Les autres fonctions de paiement déjà actives n'ont pas été remplacées sans validation de leurs dépendances.
+- GitHub Actions : le contrôle statique de la branche est relancé après l'ajout des migrations; son résultat final doit être confirmé avant fusion.
