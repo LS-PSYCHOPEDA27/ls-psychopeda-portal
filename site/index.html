@@ -271,6 +271,27 @@ footer{color:#a0a8b2}
 .exam-summary .exam-note{margin:15px 0 0;color:#aeb8c2;font-size:12px;line-height:1.6}
 @media(max-width:640px){.priority-groups{grid-template-columns:1fr}.priority-group{padding:16px}}
 
+
+/* Espace de travail : priorité visuelle aux devoirs, exercices et sujets de concours */
+.workspace-focus{margin:38px 0 44px;padding:clamp(20px,3vw,34px);border:1px solid rgba(255,145,75,.35);border-radius:28px;background:linear-gradient(145deg,rgba(25,34,44,.98),rgba(17,25,32,.98) 58%,rgba(17,57,38,.82));box-shadow:0 20px 55px rgba(0,0,0,.24)}
+.workspace-focus .showcase-heading{margin-bottom:22px}
+.workspace-focus .showcase-heading h2{font-size:clamp(27px,3.6vw,38px)}
+.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;align-items:stretch}
+.workspace-card{min-width:0;padding:23px;border-radius:20px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(150deg,#222d39,#171f29);display:flex;flex-direction:column}
+.workspace-card h3{margin:0 0 9px;font-size:21px}
+.workspace-card>p:not(.workspace-kicker){color:#c5ced7;font-size:13px;line-height:1.65}
+.workspace-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:rgba(255,116,23,.16);font-size:24px;margin-bottom:14px}
+.workspace-kicker{color:#ffb17e;font-size:10px;font-weight:900;letter-spacing:1.5px;margin:0 0 8px}
+.workspace-card .btn{align-self:flex-start;margin-top:auto}
+.workspace-hint{display:block;margin-top:12px;color:#aeb9c4;font-size:11px;line-height:1.5}
+.workspace-rule{padding:10px 12px;border-radius:11px;background:rgba(13,107,60,.22);border:1px solid rgba(100,220,145,.22);color:#d8ecdf!important;font-weight:800}
+.workspace-exercise-list{margin-top:8px}
+.workspace-exercise-list .card{padding:16px;border-radius:15px}
+.workspace-exercise-list .btn{margin-top:12px}
+.workspace-subjects{padding-left:18px;margin:4px 0 20px;color:#d5dde5;font-size:12px;line-height:1.65}
+.workspace-subjects li{margin:5px 0}
+@media(max-width:980px){.workspace-grid{grid-template-columns:1fr 1fr}.subjects-card{grid-column:1/-1}}
+@media(max-width:620px){.workspace-focus{padding:18px;border-radius:21px}.workspace-grid{grid-template-columns:1fr}.subjects-card{grid-column:auto}.workspace-card{padding:20px}.workspace-card h3{font-size:20px}}
 </style>
 </head>
 <body>
@@ -391,16 +412,48 @@ footer{color:#a0a8b2}
   <p class="exam-note">Les matières présentées constituent les axes de préparation proposés par LS-PSYCHOPEDA. Les candidats doivent également consulter les avis officiels propres à chaque concours et à chaque session.</p>
 </section>
 
-<section class="showcase" id="espace-travail" aria-labelledby="workspaceTitle">
-  <div class="showcase-heading"><div><p class="eyebrow">APPRENDRE · S'ENTRAÎNER · PROGRESSER</p><h2 id="workspaceTitle">Votre espace de travail</h2><p>Retrouvez les exercices proposés par LS-PSYCHOPEDA et entraînez-vous régulièrement.</p></div></div>
-  <section class="pricing-note" id="exercices-quotidiens" aria-labelledby="dailyExerciseTitle">
-    <div class="showcase-heading"><div><h3 id="dailyExerciseTitle">Exercices quotidiens</h3><p>Logique · Statut général de la Fonction publique · Psychopédagogie</p></div></div>
-    <p>Deux essais gratuits au total, toutes matières confondues. Connectez-vous à votre espace candidat avec votre adresse e-mail confirmée pour accéder aux exercices. La correction est différée et le compteur est contrôlé côté serveur.</p>
-    <a class="btn" href="./espace-candidat.html">Se connecter ou créer mon compte candidat</a>
-    <p id="exerciseAuthStatus" class="note" role="status" aria-live="polite"></p>
-    <p id="exerciseQuotaStatus" class="note" role="status" aria-live="polite">Connectez-vous avec votre adresse e-mail confirmée pour consulter vos essais gratuits.</p>
-    <div id="dailyExerciseList" class="grid"><p class="note">Chargement des exercices du jour…</p></div>
-  </section>
+<section class="showcase workspace-focus" id="espace-travail" aria-labelledby="workspaceTitle">
+  <div class="showcase-heading">
+    <div>
+      <p class="eyebrow">VOTRE ESPACE DE TRAVAIL · PRIORITÉ À LA PRATIQUE</p>
+      <h2 id="workspaceTitle">Devoirs, exercices et sujets de concours</h2>
+      <p>Un espace pour travailler régulièrement, remettre vos devoirs et vous préparer aux épreuves des concours.</p>
+    </div>
+  </div>
+  <div class="workspace-grid" aria-label="Accès aux ressources pédagogiques">
+    <article class="workspace-card homework-card">
+      <div class="workspace-icon" aria-hidden="true">✍️</div>
+      <p class="workspace-kicker">TRAVAIL À FAIRE</p>
+      <h3>Devoirs et évaluations</h3>
+      <p>Consultez les consignes publiées pour votre formation, rédigez vos réponses et remettez vos devoirs depuis votre espace candidat.</p>
+      <a class="btn" href="./espace-candidat.html">Accéder à mes devoirs</a>
+      <span class="workspace-hint">Dans votre compte : Ma formation → Devoirs et évaluations.</span>
+    </article>
+    <article class="workspace-card exercise-card" id="exercices-quotidiens">
+      <div class="workspace-icon" aria-hidden="true">🧠</div>
+      <p class="workspace-kicker">ENTRAÎNEMENT RÉGULIER</p>
+      <h3>Exercices pratiques</h3>
+      <p>Entraînez-vous en logique, en statut général de la Fonction publique et en psychopédagogie avec les exercices proposés.</p>
+      <p class="workspace-rule">2 essais gratuits au total, toutes matières confondues.</p>
+      <p id="exerciseAuthStatus" class="note" role="status" aria-live="polite"></p>
+      <p id="exerciseQuotaStatus" class="note" role="status" aria-live="polite">Chargement du compteur d’essais…</p>
+      <div id="dailyExerciseList" class="workspace-exercise-list"><p class="note">Chargement des exercices du jour…</p></div>
+    </article>
+    <article class="workspace-card subjects-card">
+      <div class="workspace-icon" aria-hidden="true">📚</div>
+      <p class="workspace-kicker">PRÉPARATION AUX ÉPREUVES</p>
+      <h3>Sujets des concours</h3>
+      <p>Retrouvez les supports et documents pédagogiques mis à disposition pour préparer les différentes filières.</p>
+      <ul class="workspace-subjects">
+        <li>CAFOP : Français, Mathématiques, Culture générale, Tests psychotechniques</li>
+        <li>INFAS : Français, Culture générale, Biologie et ECM selon la filière</li>
+        <li>Concours directs : OPAJ, Culture générale, Logique, Mise au Net</li>
+        <li>Concours professionnels : Logique, SGFP et spécialité</li>
+      </ul>
+      <a class="btn" href="./espace-candidat.html">Consulter les documents</a>
+      <span class="workspace-hint">Dans votre compte : Ma formation → Documents de formation.</span>
+    </article>
+  </div>
 </section>
 <div aria-label="Engagements pédagogiques" class="proof-row">
   <div class="proof-item"><b>Une méthode progressive</b><span>Comprendre avant de multiplier les exercices.</span></div>
