@@ -13,10 +13,10 @@
  const render=items=>{
   items=items.map(item=>{const title=String(item.title||'');const body=String(item.body||'');if(/inscription/i.test(title+' '+body)&&(/21\s+décembre\s+2026|date\s+à\s+confirmer|ouverture annoncée/i.test(title+' '+body))){return {...item,title:'Les inscriptions LS-PSYCHOPEDA 2027 sont ouvertes dès maintenant',body:'Les inscriptions à la session de préparation 2027 sont ouvertes dès maintenant. Consultez les parcours, les tarifs et les modalités de demande sur le portail officiel. La demande en ligne ne vaut ni paiement confirmé ni validation définitive du dossier.'};}return item;});
   box.replaceChildren();
-  if(count)count.textContent=items.length+' publication'+(items.length>1?'s':'');
+  const otherItems=items.slice(1);\n  if(count)count.textContent=otherItems.length?otherItems.length+' autre'+(otherItems.length>1?'s':'')+' publication'+(otherItems.length>1?'s':''):'Aucune autre publication';
   if(ticker)ticker.textContent=items.slice(0,3).map(x=>x.title).join('  •  ');
   if(lead&&items.length)lead.replaceChildren(make('span','newsroom-kicker','À LA UNE · '+(items[0].subject||'LS-PSYCHOPEDA')),make('h3','',items[0].title),make('p','',items[0].body));
-  for(const item of items){const card=make('article','newsroom-item');card.append(make('h4','',item.title),make('p','',item.body));box.append(card);}
+  for(const item of otherItems){const card=make('article','newsroom-item');card.append(make('h4','',item.title),make('p','',item.body));box.append(card);}\n  if(!otherItems.length)box.append(make('p','note','Aucune autre publication pour le moment.'));
  };
  const config=window.LS_PSYCHOPEDA_CANDIDATE_CONFIG||{};
  if(!config.supabaseUrl||!config.publishableKey){render(editorial);return;}
