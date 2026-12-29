@@ -1,10 +1,18 @@
 name: Valider la branche de remédiation LS-PSYCHOPEDA
-# Retest after narrowing inscription owner identifiers.
 
 on:
   push:
     branches:
       - sec-remediation-20261227-prod
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - 'supabase/**/*.md'
+      - 'supabase/*.md'
+      - '.github/workflows/validate-remediation-branch.yml'
+  pull_request:
+    branches:
+      - main
     paths:
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
@@ -18,7 +26,7 @@ permissions:
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/sec-remediation-20261227-prod'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/sec-remediation-20261227-prod'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
