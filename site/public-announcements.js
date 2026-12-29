@@ -5,7 +5,6 @@
  const count=document.getElementById('publicAnnouncementsCount');
  if(!box)return;
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
- const dateLabel=value=>{const d=new Date(value+'T12:00:00');return Number.isNaN(d.getTime())?'15 décembre 2026':new Intl.DateTimeFormat('fr-FR',{dateStyle:'long'}).format(d);};
  const editorial=[
   {title:'Les inscriptions LS-PSYCHOPEDA sont ouvertes dès maintenant',body:'Les inscriptions à la session de préparation 2027 sont ouvertes dès maintenant. Les candidats peuvent consulter les parcours, les tarifs et les modalités de demande sur le portail officiel. La demande en ligne ne vaut ni paiement confirmé ni validation définitive du dossier.',publish_at:'2026-12-15',subject:'Communication LS-PSYCHOPEDA'},
   {title:'Session de préparation 2027 : des parcours adaptés aux concours',body:'LS-PSYCHOPEDA propose des axes de préparation en Logique, Statut général de la Fonction publique, Psychopédagogie, Culture générale et OPAJ, avec des orientations pour les candidats CAFOP, INFAS, concours directs et concours professionnels. Les avis et calendriers officiels des concours restent à consulter auprès des administrations organisatrices.',publish_at:'2026-12-15',subject:'Information pédagogique LS-PSYCHOPEDA'},
@@ -16,8 +15,8 @@
   box.replaceChildren();
   if(count)count.textContent=items.length+' publication'+(items.length>1?'s':'');
   if(ticker)ticker.textContent=items.slice(0,3).map(x=>x.title).join('  •  ');
-  if(lead&&items.length)lead.replaceChildren(make('span','newsroom-kicker','À LA UNE · '+(items[0].subject||'LS-PSYCHOPEDA')),make('h3','',items[0].title),make('p','',items[0].body),make('small','',dateLabel(items[0].publish_at)));
-  for(const item of items){const card=make('article','newsroom-item');card.append(make('h4','',item.title),make('p','',item.body),make('small','',dateLabel(item.publish_at)));box.append(card);}
+  if(lead&&items.length)lead.replaceChildren(make('span','newsroom-kicker','À LA UNE · '+(items[0].subject||'LS-PSYCHOPEDA')),make('h3','',items[0].title),make('p','',items[0].body));
+  for(const item of items){const card=make('article','newsroom-item');card.append(make('h4','',item.title),make('p','',item.body));box.append(card);}
  };
  const config=window.LS_PSYCHOPEDA_CANDIDATE_CONFIG||{};
  if(!config.supabaseUrl||!config.publishableKey){render(editorial);return;}
