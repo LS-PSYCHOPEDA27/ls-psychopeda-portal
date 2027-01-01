@@ -67,7 +67,7 @@
   function reply(text) { add(text, "bot"); }
 
   const answers = [
-    {keys:["filiere","filières","concours","formation"], text:"LS-PSYCHOPEDA accompagne quatre filières :\n• CAFOP\n• INFAS (Infirmiers et Auxiliaires)\n• Concours directs\n• Concours professionnels\n\nDites-moi la filière qui vous intéresse pour découvrir les matières."},
+    {keys:["filiere","filières","concours"], text:"LS-PSYCHOPEDA accompagne quatre filières :\n• CAFOP\n• INFAS (Infirmiers et Auxiliaires)\n• Concours directs\n• Concours professionnels\n\nDites-moi la filière qui vous intéresse pour découvrir les matières."},
     {keys:["cafop"], text:"Préparation CAFOP : Français, Mathématiques, Culture générale et Tests psychotechniques. Le parcours pédagogique prévu s'organise sur 12 semaines avec cours, exercices, corrigés et concours blancs."},
     {keys:["infas"], text:"Préparation INFAS : les matières varient selon le parcours. Pour les candidats infirmiers : Français, Culture générale et Biologie. Pour les auxiliaires, le programme peut aussi inclure Mathématiques et ECM. Précisez votre option pour une orientation plus exacte."},
     {keys:["direct","opaj","mise au net","mise au net"], text:"Concours directs : les axes de préparation LS-PSYCHOPEDA sont OPAJ, Mise au Net, Culture générale et Logique. Le contenu précis dépend du concours visé."},
