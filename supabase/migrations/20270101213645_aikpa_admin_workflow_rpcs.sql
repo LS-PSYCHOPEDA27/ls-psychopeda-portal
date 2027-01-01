@@ -1,4 +1,4 @@
--- LS-PSYCHOPEDA TEST
+-- LS-PSYCHOPEDA PRODUCTION — prepared source; apply only after migration reconciliation and approval
 -- AÏKPA admin workflow RPCs: human review and guarded publication.
 -- Source-only preparation: do not apply until reviewed and explicitly approved.
 begin;
