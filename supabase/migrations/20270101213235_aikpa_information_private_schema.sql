@@ -1,4 +1,4 @@
--- LS-PSYCHOPEDA TEST
+-- LS-PSYCHOPEDA PRODUCTION — prepared source; apply only after migration reconciliation and approval
 -- AÏKPA Information Center: private data model and access lockdown.
 -- No public or authenticated direct access. Administrative access will be
 -- implemented through separately reviewed Edge Functions.
