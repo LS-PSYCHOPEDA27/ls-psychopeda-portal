@@ -42,6 +42,7 @@ jobs:
           set -euo pipefail
           SUPABASE_URL="https://gsjuduwnqnrpaxrekiwc.supabase.co"
           ORIGIN="https://ls-psychopeda27.github.io"
+          DEVICE_ID="github-actions-${GITHUB_RUN_ID}"
           PUBLIC_KEY="$(sed -n 's/.*"publishableKey": "\([^"]*\)".*/\1/p' site/candidate-config.js)"
           test -n "$PUBLIC_KEY"
 
@@ -55,9 +56,9 @@ jobs:
           code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/public-list-announcements")"
           test "$code" = "200" || { cat /tmp/out; echo "announcements GET=$code"; exit 1; }
 
-          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: apikey' "$SUPABASE_URL/functions/v1/daily-exercise-visitor")"
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: apikey,x-ls-device-id' "$SUPABASE_URL/functions/v1/daily-exercise-visitor")"
           test "$code" = "204" || { cat /tmp/out; echo "visitor OPTIONS=$code"; exit 1; }
-          code="$(curl -sS -o /tmp/visitor.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-visitor")"
+          code="$(curl -sS -o /tmp/visitor.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-device-id: $DEVICE_ID" "$SUPABASE_URL/functions/v1/daily-exercise-visitor")"
           test "$code" = "200" || { cat /tmp/visitor.json; echo "visitor GET=$code"; exit 1; }
           VISITOR_TOKEN="$(python -c 'import json; print(json.load(open("/tmp/visitor.json"))["visitor_token"])')"
           test -n "$VISITOR_TOKEN"
@@ -67,19 +68,19 @@ jobs:
           python -c 'import json; d=json.load(open("/tmp/list.json")); assert d.get("ok") is True and isinstance(d.get("exercises"), list)'
 
           for fn in daily-exercise-quota daily-exercise-correction; do
-            code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: apikey,x-ls-visitor-token' "$SUPABASE_URL/functions/v1/$fn")"
+            code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: apikey,x-ls-visitor-token,x-ls-device-id' "$SUPABASE_URL/functions/v1/$fn")"
             test "$code" = "204" || { cat /tmp/out; echo "$fn OPTIONS=$code"; exit 1; }
           done
-          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-device-id: $DEVICE_ID" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
           test "$code" = "401" || { cat /tmp/out; echo "quota without visitor identity=$code"; exit 1; }
-          code="$(curl -sS -o /tmp/quota.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-visitor-token: $VISITOR_TOKEN" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
+          code="$(curl -sS -o /tmp/quota.json -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-visitor-token: $VISITOR_TOKEN" -H "x-ls-device-id: $DEVICE_ID" "$SUPABASE_URL/functions/v1/daily-exercise-quota")"
           test "$code" = "200" || { cat /tmp/quota.json; echo "quota with visitor identity=$code"; exit 1; }
           python -c 'import json; d=json.load(open("/tmp/quota.json")); assert d.get("ok") is True and "attempts_remaining" in d'
 
-          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" "$SUPABASE_URL/functions/v1/daily-exercise-correction?exercise_id=smoke")"
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-device-id: $DEVICE_ID" "$SUPABASE_URL/functions/v1/daily-exercise-correction?exercise_id=smoke")"
           test "$code" = "401" || { cat /tmp/out; echo "correction without identity=$code"; exit 1; }
-          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' --data '{"exercise_id":"smoke","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000001"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-device-id: $DEVICE_ID" -H 'Content-Type: application/json' --data '{"exercise_id":"smoke","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000001"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
           test "$code" = "401" || { cat /tmp/out; echo "submit without identity=$code"; exit 1; }
-          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-visitor-token: $VISITOR_TOKEN" -H 'Content-Type: application/json' --data '{"exercise_id":"__smoke_nonexistent__","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000002"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
+          code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H "x-ls-visitor-token: $VISITOR_TOKEN" -H "x-ls-device-id: $DEVICE_ID" -H 'Content-Type: application/json' --data '{"exercise_id":"__smoke_nonexistent__","selected_index":0,"request_id":"00000000-0000-4000-8000-000000000002"}' "$SUPABASE_URL/functions/v1/daily-exercise-submit")"
           test "$code" = "404" || { cat /tmp/out; echo "submit visitor invalid exercise=$code"; exit 1; }
           echo "Public announcements, visitor issuance, public exercise list, visitor quota and protected candidate/payment routes verified."
