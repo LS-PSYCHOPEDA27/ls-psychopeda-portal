@@ -9,9 +9,32 @@ function serverKey(): string {
   throw new Error("SERVER_KEY_UNAVAILABLE");
 }
 const KEY = serverKey();
+const EMAIL_DISPATCH_ENABLED = false;
 const ORIGINS = new Set(["https://ls-psychopeda27.github.io","http://localhost:4173","http://127.0.0.1:4173"]);
 function headers(origin:string) { return {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, apikey, Authorization","Vary":"Origin"}; }
-function reply(status:number, body:Record<string,unknown>, h:HeadersInit) { return new Response(JSON.stringify(body),{status,headers:h}); }
+let cleanupUserId = "";
+let cleanupProofPath = "";
+let paymentPersisted = false;
+async function cleanupUnattachedProof(): Promise<void> {
+  if (paymentPersisted || !cleanupUserId || !cleanupProofPath.startsWith(cleanupUserId + "/")) return;
+  const projectRef = new URL(BASE).hostname.split(".")[0];
+  const bucket = Deno.env.get("PAYMENT_PROOF_BUCKET")
+    ?? (projectRef === "gsjuduwnqnrpaxrekiwc" ? "ls-payment-proofs" : "payment-proofs");
+  const encodedPath = cleanupProofPath.split("/").map(encodeURIComponent).join("/");
+  try {
+    const response = await fetch(BASE.replace(/\/$/, "") + "/storage/v1/object/" + encodeURIComponent(bucket) + "/" + encodedPath, {
+      method: "DELETE",
+      headers: KEY.startsWith("sb_secret_") ? { apikey: KEY } : { apikey: KEY, Authorization: "Bearer " + KEY },
+    });
+    if (!response.ok && response.status !== 404) console.warn("orphan proof cleanup failed", response.status);
+  } catch (error) {
+    console.warn("orphan proof cleanup failed", error instanceof Error ? error.message : "UNKNOWN");
+  }
+}
+async function reply(status:number, body:Record<string,unknown>, h:HeadersInit) {
+  if (status !== 201) await cleanupUnattachedProof();
+  return new Response(JSON.stringify(body),{status,headers:h});
+}
 async function db(path:string, init:RequestInit={}) { const h=new Headers(init.headers); h.set("apikey",KEY); h.set("Content-Type","application/json"); if(!KEY.startsWith("sb_secret_")) h.set("Authorization",`Bearer ${KEY}`); return fetch(`${BASE.replace(/\/$/,"")}/rest/v1/${path}`,{...init,headers:h}); }
 async function authUser(token:string) { const r=await fetch(`${BASE.replace(/\/$/,"")}/auth/v1/user`,{headers:{apikey:KEY,Authorization:`Bearer ${token}`}}); if(!r.ok) return null; return await r.json(); }
 async function proofObjectExists(userId: string, proofPath: string): Promise<boolean> {
@@ -52,7 +75,7 @@ Deno.serve(async(req)=>{
   const amount=Number(b.amount??service.amount);if(!Number.isSafeInteger(amount)||(service.amount!==undefined&&amount!==service.amount)||(service.dynamic&&!(amount>0&&amount<=250000)))return reply(400,{ok:false,error:"Montant invalide."},h);
   const method=String(b.method||"");if(!["manual","wave","mtn_momo","orange_money"].includes(method))return reply(400,{ok:false,error:"Moyen de paiement invalide."},h);
   const ref=String(b.reference||"").trim();if(!REF.test(ref))return reply(400,{ok:false,error:"Référence de transaction invalide."},h);
-  const proof=String(b.proof_path||"");if(!new RegExp("^"+user.id+"/[0-9a-f-]{36}\\.(pdf|png|jpg|jpeg)$","i").test(proof))return reply(400,{ok:false,error:"Chemin de justificatif invalide."},h);
+  const proof=String(b.proof_path||"");if(new RegExp("^"+user.id+"/[0-9a-f-]{36}\\.(pdf|png|jpg|jpeg)$","i").test(proof)){cleanupUserId=user.id;cleanupProofPath=proof;}if(!new RegExp("^"+user.id+"/[0-9a-f-]{36}\\.(pdf|png|jpg|jpeg)$","i").test(proof))return reply(400,{ok:false,error:"Chemin de justificatif invalide."},h);
   if(!(await proofObjectExists(user.id,proof)))return reply(400,{ok:false,error:"Justificatif introuvable dans le stockage privé. Téléversez-le à nouveau."},h);
   const diagnosticId=String(b.diagnostic_request_id||"");const serviceId=String(b.service_request_id||"");const inscriptionId=String(b.inscription_id||"");
   if(service.needsDiagnostic&&!UUID.test(diagnosticId))return reply(400,{ok:false,error:"Créez d’abord votre demande d’Auscultation."},h);
@@ -74,10 +97,19 @@ Deno.serve(async(req)=>{
   const row:any={user_id:user.id,amount,method,reference:ref,status:"pending",payment_type:service.type,service_code:b.service_code,service_label:service.label,proof_path:proof,submitted_at:new Date().toISOString()};
   if(diagnosticId)row.diagnostic_request_id=diagnosticId;if(serviceId)row.service_request_id=serviceId;if(inscriptionId)row.inscription_id=inscriptionId;
   const inserted=await db("payments",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(row)});
+  if(inserted.ok)paymentPersisted=true;
   if(!inserted.ok){const detail=await inserted.text();if(inserted.status===409||detail.includes("payments_reference_key"))return reply(409,{ok:false,error:"Référence déjà enregistrée."},h);console.error("payment insert",detail);throw new Error("PAYMENT_INSERT_FAILED")}
   const records=await inserted.json();if(!records?.[0]?.id)throw new Error("PAYMENT_ID_MISSING");
   const queued=await db("email_notification_outbox",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({event_type:"candidate_manual_payment_submission",source_table:"payments",source_id:records[0].id,recipient_emails:["ls-psychopeda.contact@gmail.com","agnimeladouaikpajb8@gmail.com"],subject:`[LS-PSYCHOPEDA] Justificatif de paiement reçu — ${ref}`,body_text:[`E-mail candidat : ${email}`,`Service : ${service.label}`,`Montant : ${amount} F CFA`,`Moyen : ${method}`,`Référence : ${ref}`].join("\n"),status:"pending"})});if(!queued.ok) console.error("payment saved but notification queue failed",await queued.text());
-  if(queued.ok){const dispatchBase=BASE.endsWith("/")?BASE.slice(0,-1):BASE;const dispatch=await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`,{method:"POST",headers:{apikey:KEY,Authorization:`Bearer ${KEY}`,"Content-Type":"application/json"},body:"{}"});if(!dispatch.ok)console.warn("manual payment notification queued for retry",dispatch.status);}
-  return reply(201,{ok:true,payment:{id:records[0].id,reference:ref,amount,status:"pending"},message:"Justificatif transmis. Le paiement attend la vérification de la Direction ; aucun accès n’est débloqué à ce stade."},h);
+  if(queued.ok){
+    if(EMAIL_DISPATCH_ENABLED){
+      const dispatchBase=BASE.endsWith("/")?BASE.slice(0,-1):BASE;
+      const dispatch=await fetch(`${dispatchBase}/functions/v1/dispatch-email-notifications`,{method:"POST",headers:{apikey:KEY,Authorization:`Bearer ${KEY}`,"Content-Type":"application/json"},body:"{}"});
+      if(!dispatch.ok)console.warn("manual payment notification queued for retry",dispatch.status);
+    } else {
+      console.info("NO_SEND_MODE: payment notification persisted as pending; dispatcher not invoked.");
+    }
+  }
+  return reply(201,{ok:true,payment:{id:records[0].id,reference:ref,amount,status:"pending"},email_status:queued.ok?"queued_not_sent":"queue_failed",message:"Justificatif transmis. Le paiement attend la vérification de la Direction ; aucun accès n’est débloqué à ce stade."},h);
  }catch(e){console.error("submit-manual-payment",e instanceof Error?e.message:"UNKNOWN");return reply(503,{ok:false,error:"Transmission impossible. Aucun accès n’a été débloqué."},h)}
 });

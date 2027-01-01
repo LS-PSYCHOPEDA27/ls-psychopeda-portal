@@ -1,0 +1,7 @@
+-- Superseded no-op.
+-- The complete, environment-aware implementation of the inscription and Premium
+-- RPCs, mapping ledger, privacy-minimized audit and document entitlement policy
+-- is maintained in:
+--   20261227150000_admin_rpcs_audit_hybrid_premium.sql
+-- Keeping this historical version as a no-op avoids exposing an interim,
+-- less-restricted Premium grant path between sequential migrations.

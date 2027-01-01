@@ -37,9 +37,20 @@ async function authenticate(token: string) {
 async function profileRole(userId: string) {
   const headers = new Headers({ apikey: SERVICE, "Content-Type": "application/json" });
   if (!SERVICE.startsWith("sb_secret_")) headers.set("Authorization", `Bearer ${SERVICE}`);
-  const response = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role&limit=1`, { headers });
+  const response = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*&limit=1`, { headers });
   if (!response.ok) throw new Error("ADMIN_PROFILE_LOOKUP_FAILED");
-  return (await response.json())[0]?.role ?? null;
+  const profile = (await response.json())[0];
+  if (profile?.role === "admin") return "admin";
+  const roleHeaders = new Headers({ apikey: SERVICE, "Content-Type": "application/json" });
+  if (!SERVICE.startsWith("sb_secret_")) roleHeaders.set("Authorization", `Bearer ${SERVICE}`);
+  const roleCheck = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/rpc/has_finance_agent_access`, {
+    method: "POST",
+    headers: roleHeaders,
+    body: JSON.stringify({ p_user_id: userId })
+  });
+  if (!roleCheck.ok) throw new Error("FINANCE_ROLE_LOOKUP_FAILED");
+  if (await roleCheck.json() === true) return "finance_agent";
+  return null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -58,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const user = await authenticate(token);
     if (!user?.id) return reply(401, { ok: false, error: "Session invalide." }, headers);
     const role = await profileRole(user.id);
-    if (!["admin", "finance_agent"].includes(role)) return reply(403, { ok: false, error: "Droits de validation financière requis." }, headers);
+    if (role !== "admin" && role !== "finance_agent") return reply(403, { ok: false, error: "Droits de validation financière requis." }, headers);
 
     const paymentId = String(body.payment_id ?? "");
     const decision = String(body.decision ?? "");
@@ -67,11 +78,13 @@ Deno.serve(async (req: Request) => {
     if (!uuid.test(paymentId) || !["confirmed", "rejected"].includes(decision)) return reply(400, { ok: false, error: "Identifiant ou décision invalide." }, headers);
     if (decision === "rejected" && reason.length < 3) return reply(400, { ok: false, error: "Un motif est obligatoire pour rejeter un paiement." }, headers);
 
-    // Call the guarded SQL RPC with the administrator's own JWT so auth.uid()
-    // remains the verified human administrator, not the server/service key.
+    // Call the guarded SQL RPC with the server key after authenticating the human administrator above.
+    // The service-only SQL routine validates p_admin_id against the finance-role registry and binds it to the audit.
+    const rpcHeaders: Record<string, string> = { apikey: SERVICE, "Content-Type": "application/json" };
+    if (!SERVICE.startsWith("sb_secret_")) rpcHeaders.Authorization = `Bearer ${SERVICE}`;
     const rpc = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/rpc/admin_verify_payment`, {
       method: "POST",
-      headers: { apikey: PUBLIC, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: rpcHeaders,
       body: JSON.stringify({ p_payment_id: paymentId, p_decision: decision, p_reason: reason || null, p_admin_id: user.id })
     });
     const payload = await rpc.json().catch(() => ({}));

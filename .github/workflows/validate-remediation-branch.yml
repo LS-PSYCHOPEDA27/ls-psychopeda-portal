@@ -1,0 +1,55 @@
+name: Valider la branche de remédiation LS-PSYCHOPEDA
+
+on:
+  push:
+    branches:
+      - sec-remediation-20261227-prod
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - 'supabase/**/*.md'
+      - 'supabase/*.md'
+      - '.github/workflows/validate-remediation-branch.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - 'supabase/**/*.md'
+      - 'supabase/*.md'
+      - '.github/workflows/validate-remediation-branch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/sec-remediation-20261227-prod'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier l'intégrité du diff
+        run: git diff --check origin/main...HEAD
+      - name: Vérifier les 45 sources Edge Functions suivies
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          echo "Sources trouvées : ${#files[@]}"
+          test "${#files[@]}" -eq 45
+          for file in "${files[@]}"; do
+            echo "deno check $file"
+            deno check "$file"
+          done
+      - name: Vérifier le JavaScript de l'espace d'exercices
+        run: node --check site/public-exercises.js
+      - name: Rappel de périmètre
+        run: |
+          echo "Validation statique uniquement."
+          echo "Aucune migration appliquée, aucune Edge Function déployée, aucune donnée modifiée."

@@ -1,4 +1,4 @@
-name: Déployer les fonctions de paiement candidates — PRODUCTION
+name: Déployer les fonctions de paiement et d’administration — PRODUCTION
 
 on:
   workflow_dispatch:
@@ -12,29 +12,30 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: v2.stable
       - name: Préflight strict
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription admin-upsert-video admin-upsert-homework admin-return-homework admin-update-support-ticket admin-update-payment-adjustment admin-upsert-course admin-upsert-lesson admin-upsert-announcement admin-update-diagnostic-request admin-review-urgent-engine-reservation admin-upsert-urgent-engine-campaign admin-list-inscriptions admin-update-service-request admin-link-pre-registration admin-dashboard-metrics candidate-portal-api daily-exercise-visitor admin-list-courses admin-list-urgent-engine admin-list-homework admin-list-support-tickets admin-list-payment-adjustments admin-upsert-daily-exercise admin-list-daily-exercises admin-list-videos admin-list-announcements admin-list-diagnostic-requests public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             test -s "supabase/functions/$fn/index.ts"
           done
           supabase projects list
-      - name: Déployer uniquement les huit fonctions du parcours candidat et des services publics
+      - name: Déployer uniquement les trente-neuf fonctions explicitement autorisées
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           PROJECT_REF="gsjuduwnqnrpaxrekiwc"
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-list-payments admin-list-premium-options admin-grant-premium-access admin-update-inscription admin-upsert-video admin-upsert-homework admin-return-homework admin-update-support-ticket admin-update-payment-adjustment admin-upsert-course admin-upsert-lesson admin-upsert-announcement admin-update-diagnostic-request admin-review-urgent-engine-reservation admin-upsert-urgent-engine-campaign admin-list-inscriptions admin-update-service-request admin-link-pre-registration admin-dashboard-metrics candidate-portal-api daily-exercise-visitor admin-list-courses admin-list-urgent-engine admin-list-homework admin-list-support-tickets admin-list-payment-adjustments admin-upsert-daily-exercise admin-list-daily-exercises admin-list-videos admin-list-announcements admin-list-diagnostic-requests public-list-announcements daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
