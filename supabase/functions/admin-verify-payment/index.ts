@@ -41,9 +41,11 @@ async function profileRole(userId: string) {
   if (!response.ok) throw new Error("ADMIN_PROFILE_LOOKUP_FAILED");
   const profile = (await response.json())[0];
   if (profile?.role === "admin") return "admin";
+  const roleHeaders = new Headers({ apikey: SERVICE, "Content-Type": "application/json" });
+  if (!SERVICE.startsWith("sb_secret_")) roleHeaders.set("Authorization", `Bearer ${SERVICE}`);
   const roleCheck = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/rpc/has_finance_agent_access`, {
     method: "POST",
-    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" },
+    headers: roleHeaders,
     body: JSON.stringify({ p_user_id: userId })
   });
   if (!roleCheck.ok) throw new Error("FINANCE_ROLE_LOOKUP_FAILED");
