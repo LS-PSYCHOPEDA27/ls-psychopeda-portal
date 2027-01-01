@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
     const user = await authenticate(token);
     if (!user?.id) return reply(401, { ok: false, error: "Session invalide." }, headers);
     const role = await profileRole(user.id);
-    if (!["admin", "finance_agent"].includes(role)) return reply(403, { ok: false, error: "Droits de validation financière requis." }, headers);
+    if (role !== "admin" && role !== "finance_agent") return reply(403, { ok: false, error: "Droits de validation financière requis." }, headers);
 
     const paymentId = String(body.payment_id ?? "");
     const decision = String(body.decision ?? "");
