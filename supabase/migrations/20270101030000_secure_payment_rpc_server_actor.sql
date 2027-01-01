@@ -201,7 +201,7 @@ begin
     'verified_by',v_actor,'verified_at',v_payment.verified_at,
     'rejection_reason',case when p_decision='rejected' then left(btrim(p_reason),500) else null end);
 end;
-$function$
+$function$;
 
 revoke all on function private.admin_verify_payment_internal(uuid,text,text,uuid) from public, anon, authenticated;
 grant execute on function private.admin_verify_payment_internal(uuid,text,text,uuid) to service_role;
