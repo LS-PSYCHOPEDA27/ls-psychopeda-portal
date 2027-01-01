@@ -78,8 +78,8 @@ Deno.serve(async (req: Request) => {
     if (!uuid.test(paymentId) || !["confirmed", "rejected"].includes(decision)) return reply(400, { ok: false, error: "Identifiant ou décision invalide." }, headers);
     if (decision === "rejected" && reason.length < 3) return reply(400, { ok: false, error: "Un motif est obligatoire pour rejeter un paiement." }, headers);
 
-    // Call the guarded SQL RPC with the administrator's own JWT so auth.uid()
-    // remains the verified human administrator, not the server/service key.
+    // Call the guarded SQL RPC with the server key after authenticating the human administrator above.
+    // The service-only SQL routine validates p_admin_id against the finance-role registry and binds it to the audit.
     const rpcHeaders: Record<string, string> = { apikey: SERVICE, "Content-Type": "application/json" };
     if (!SERVICE.startsWith("sb_secret_")) rpcHeaders.Authorization = `Bearer ${SERVICE}`;
     const rpc = await fetch(`${BASE.replace(/\/$/, "")}/rest/v1/rpc/admin_verify_payment`, {
