@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           SUPABASE_URL="https://gsjuduwnqnrpaxrekiwc.supabase.co"
           ORIGIN="https://ls-psychopeda27.github.io"
-          DEVICE_ID="github-actions-${GITHUB_RUN_ID}"
+          DEVICE_ID="$(python -c 'import uuid; print(uuid.uuid4())')"
           PUBLIC_KEY="$(sed -n 's/.*"publishableKey": "\([^"]*\)".*/\1/p' site/candidate-config.js)"
           test -n "$PUBLIC_KEY"
 
