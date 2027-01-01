@@ -14,7 +14,9 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return reply(405,{ok:false,error:"Méthode non autorisée."});
  const suppliedKey=req.headers.get("apikey")??"";
  const authorization=req.headers.get("authorization")??"";
- if(suppliedKey!==KEY||authorization!==`Bearer ${KEY}`)return reply(401,{ok:false,error:"Accès interne uniquement."});
+ const usesSecretKey=KEY.startsWith("sb_secret_");
+ const authorizationValid=usesSecretKey?authorization==="":authorization===`Bearer ${KEY}`;
+ if(suppliedKey!==KEY||!authorizationValid)return reply(401,{ok:false,error:"Accès interne uniquement."});
  const apiKey=Deno.env.get("RESEND_API_KEY")??"";
  const from=Deno.env.get("RESEND_FROM_EMAIL")??"";
  if(!apiKey||!from)return reply(503,{ok:false,error:"Fournisseur d’e-mail non configuré. Les notifications restent en attente dans la file sécurisée."});
