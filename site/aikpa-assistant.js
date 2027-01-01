@@ -85,8 +85,8 @@
   function answer(question) {
     const q = normalize(question);
     if (/^(bonjour|salut|bonsoir|hello)/.test(q)) return "Bonjour et bienvenue sur LS-PSYCHOPEDA ! Quelle filière préparez-vous : CAFOP, INFAS, concours directs ou concours professionnels ?";
-    const found = answers.find(item => item.keys.some(key => q.includes(normalize(key))));
-    if (found) return found.text;
+    const found = answers.map(item => ({item, match: item.keys.map(normalize).filter(key => q.includes(key)).sort((a,b) => b.length-a.length)[0]})).filter(x => x.match).sort((a,b) => b.match.length-a.match.length)[0];
+    if (found) return found.item.text;
     return "Je n'ai pas encore de réponse préprogrammée suffisamment fiable à cette question. Pour éviter de vous induire en erreur, je vous invite à contacter l'équipe LS-PSYCHOPEDA sur WhatsApp au 07 08 61 31 75 : https://wa.me/2250708613175 .";
   }
   function ask(q) {
