@@ -7,6 +7,10 @@ on:
       - "supabase/functions/submit-diagnostic/**"
       - "supabase/functions/submit-manual-payment/**"
       - "supabase/functions/admin-verify-payment/**"
+      - "supabase/functions/admin-update-payment-adjustment/**"
+      - "supabase/functions/admin-update-inscription/**"
+      - "supabase/functions/admin-grant-premium-access/**"
+      - "supabase/functions/admin-link-pre-registration/**"
       - "supabase/functions/public-list-announcements/**"
       - "supabase/functions/daily-exercise-*/**"
       - "site/public-exercises.js"
@@ -28,7 +32,7 @@ jobs:
       - name: Vérifier les fonctions PRODUCTION
         run: |
           set -euo pipefail
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment public-list-announcements daily-exercise-visitor daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-update-payment-adjustment admin-update-inscription admin-grant-premium-access admin-link-pre-registration public-list-announcements daily-exercise-visitor daily-exercise-list daily-exercise-quota daily-exercise-submit daily-exercise-correction; do
             deno check "supabase/functions/$fn/index.ts"
           done
           node --check site/public-exercises.js
@@ -41,7 +45,7 @@ jobs:
           PUBLIC_KEY="$(sed -n 's/.*"publishableKey": "\([^"]*\)".*/\1/p' site/candidate-config.js)"
           test -n "$PUBLIC_KEY"
 
-          for fn in submit-diagnostic submit-manual-payment admin-verify-payment; do
+          for fn in submit-diagnostic submit-manual-payment admin-verify-payment admin-update-payment-adjustment admin-update-inscription admin-grant-premium-access admin-link-pre-registration; do
             code="$(curl -sS -o /tmp/out -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,apikey,content-type' "$SUPABASE_URL/functions/v1/$fn")"
             test "$code" = "204" || { cat /tmp/out; echo "$fn OPTIONS=$code"; exit 1; }
             code="$(curl -sS -o /tmp/out -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' --data '{}' "$SUPABASE_URL/functions/v1/$fn")"
