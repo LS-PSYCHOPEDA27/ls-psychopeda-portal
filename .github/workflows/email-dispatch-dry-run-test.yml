@@ -1,0 +1,33 @@
+name: Contrôle sécurisé du dispatcher e-mail TEST (sans envoi)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email-dispatch-dry-run-test
+  cancel-in-progress: false
+
+jobs:
+  security-smoke-test:
+    name: Vérifier le refus des appels non authentifiés
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Contrôler le verrou d'authentification sans clé ni secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://efwkgksgpcwjcjbzwtia.supabase.co/functions/v1/dispatch-email-notifications"
+          CODE="$(curl --silent --show-error --output /tmp/dispatcher-response.json --write-out '%{http_code}' --max-time 20 --request POST "$URL" --header 'Content-Type: application/json' --data '{}')"
+          echo "HTTP reçu : $CODE"
+          if [ "$CODE" != "401" ]; then
+            echo "ÉCHEC : le dispatcher n'a pas refusé l'appel non authentifié."
+            cat /tmp/dispatcher-response.json
+            exit 1
+          fi
+          echo "OK : appel non authentifié refusé (401)."
+          echo "Aucune clé, aucun secret, aucune donnée de file et aucun fournisseur d'e-mail utilisés."
+          echo "Ce contrôle ne déclenche aucun traitement d'envoi."
