@@ -131,3 +131,15 @@ verify_jwt = false
 
 [functions.submit-service-request]
 verify_jwt = false
+
+[functions.admin-list-info-articles]
+verify_jwt = true
+
+[functions.admin-review-info-article]
+verify_jwt = true
+
+[functions.admin-publish-info-article]
+verify_jwt = true
+
+[functions.admin-save-info-item]
+verify_jwt = true
