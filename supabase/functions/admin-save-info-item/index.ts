@@ -56,6 +56,8 @@ Deno.serve(async(req:Request)=>{
     if(action==="article"){
       const sourceId=String(b.source_id??""),title=String(b.title??"").trim();
       const summary=String(b.summary??"").trim(),content=String(b.content??"").trim(),sourceUrl=String(b.source_url??"").trim();
+      const sourceDate=b.source_published_at==null||b.source_published_at===""?null:String(b.source_published_at);
+      if(sourceDate!==null&&Number.isNaN(Date.parse(sourceDate)))return reply(400,{ok:false,error:"Date du communiqué invalide."},h);
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sourceId))return reply(400,{ok:false,error:"Source obligatoire."},h);
       if(title.length<3||title.length>180||summary.length>4000||content.length>30000||(!summary&&!content))return reply(400,{ok:false,error:"Titre ou contenu invalide."},h);
       if(sourceUrl&&!/^https:\/\//i.test(sourceUrl))return reply(400,{ok:false,error:"L’adresse de la source doit utiliser HTTPS."},h);
@@ -65,7 +67,7 @@ Deno.serve(async(req:Request)=>{
       if(!source||!source.is_active||source.category!==category)return reply(400,{ok:false,error:"Source inactive ou catégorie différente."},h);
       const finalUrl=sourceUrl||source.url||"";
       if(!/^https:\/\//i.test(finalUrl))return reply(400,{ok:false,error:"Une URL HTTPS officielle est obligatoire."},h);
-      const r=await db("info_articles",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({source_id:sourceId,category,title,summary:summary||null,content:content||null,source_url:finalUrl,status:"collected",confidence:"unverified",created_by:auth.user.id})});
+      const r=await db("info_articles",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({source_id:sourceId,category,title,summary:summary||null,content:content||null,source_url:finalUrl,source_published_at:sourceDate,status:"collected",confidence:"unverified",created_by:auth.user.id})});
       if(!r.ok)throw new Error("ARTICLE_SAVE_FAILED");
       return reply(200,{ok:true,article:(await r.json())?.[0]??null,message:"Information enregistrée en collecte. Elle n’est pas publiée."},h);
     }
