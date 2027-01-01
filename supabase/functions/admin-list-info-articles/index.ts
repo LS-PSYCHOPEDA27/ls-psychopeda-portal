@@ -90,10 +90,13 @@ Deno.serve(async (req: Request) => {
     if (category) params.set("category", `eq.${category}`);
     if (status) params.set("status", `eq.${status}`);
 
-    const r = await db(`info_articles?${params.toString()}`);
-    if (!r.ok) throw new Error("INFO_ARTICLES_READ_FAILED");
-    const articles = await r.json();
-    return reply(200, { ok: true, articles }, h);
+    const [articleResponse, sourceResponse] = await Promise.all([
+      db(`info_articles?${params.toString()}`),
+      db("info_sources?select=id,name,category,source_type,url,trust_level,is_active,last_checked_at,created_at&order=name.asc&limit=200")
+    ]);
+    if (!articleResponse.ok || !sourceResponse.ok) throw new Error("INFO_DATA_READ_FAILED");
+    const [articles, sources] = await Promise.all([articleResponse.json(), sourceResponse.json()]);
+    return reply(200, { ok: true, articles, sources }, h);
   } catch (e) {
     console.error("admin-list-info-articles", e instanceof Error ? e.message : "UNKNOWN");
     return reply(503, { ok: false, error: "Consultation des informations indisponible." }, h);
