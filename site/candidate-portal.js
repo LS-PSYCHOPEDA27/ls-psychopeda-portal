@@ -440,6 +440,7 @@ async function loadCandidateDiagnostics(){
  if(candidateDiagnosticRequests.length){box.append(node('h4','','Auscultations'));for(const request of candidateDiagnosticRequests){const card=node('article','item');card.append(node('strong','',`Auscultation — ${request.reference||'Demande'}`));card.append(node('p','small muted',`Paiement : ${request.payment_status} · Demande : ${request.request_status}`));if(request.admin_note)card.append(node('p','small muted',`Suivi : ${request.admin_note}`));if(request.deliverable_status==='delivered')card.append(node('p','small',`Livrable remis : ${request.deliverable_note||'rapport remis'} · ${safeDate(request.delivered_at)}`));else card.append(node('p','small muted',`Livrable : ${request.deliverable_status||'non commencé'}`));box.append(card);}}
 }
 
+// Le dossier de formation conserve un lien unique vers la demande publique d'origine.
 function renderCandidateServiceHistory(){
  const box=$('candidateServiceHistory');if(!box)return;box.replaceChildren();
  if(!candidateServiceRequests.length){box.append(node('p','empty','Aucun service demandé pour le moment.'));return;}
