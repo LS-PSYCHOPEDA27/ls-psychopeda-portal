@@ -1,0 +1,51 @@
+name: Validation inscription candidat — PRODUCTION
+
+on:
+  push:
+    branches:
+      - fix/candidate-registration-linkage-20270102
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "site/candidate-portal.js"
+      - "site/espace-candidat.html"
+      - "supabase/functions/candidate-create-inscription/**"
+      - "supabase/migrations/*link_candidate_registration_request_to_inscription.sql"
+      - ".github/workflows/validate-candidate-registration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-registration-production-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Vérifier le JavaScript candidat
+        run: node --input-type=module --check < site/candidate-portal.js
+
+      - name: Vérifier la fonction Edge
+        run: deno check --no-config --no-lock supabase/functions/candidate-create-inscription/index.ts
+
+      - name: Vérifier les changements SQL additifs
+        run: |
+          test -s supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          grep -q "add column if not exists service_request_id" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          grep -q "create unique index if not exists inscriptions_service_request_id_uidx" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
+          ! grep -Eiq "^[[:space:]]*(update|delete|truncate|drop)[[:space:]]" supabase/migrations/20270102030000_link_candidate_registration_request_to_inscription.sql
