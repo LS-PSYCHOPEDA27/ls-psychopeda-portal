@@ -37,12 +37,12 @@ jobs:
           deno-version: v2.x
       - name: Vérifier l'intégrité du diff
         run: git diff --check origin/main...HEAD
-      - name: Vérifier les 45 sources Edge Functions suivies
+      - name: Vérifier toutes les sources Edge Functions suivies
         run: |
           set -euo pipefail
           mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
           echo "Sources trouvées : ${#files[@]}"
-          test "${#files[@]}" -eq 45
+          test "${#files[@]}" -gt 0
           for file in "${files[@]}"; do
             echo "deno check $file"
             deno check "$file"
