@@ -1,10 +1,10 @@
-// Configuration publique de la vitrine officielle. La clé publishable est conçue pour le navigateur.
+// Configuration de recette du portail candidat. Cette branche reste isolée de PRODUCTION.
 window.LS_PSYCHOPEDA_CANDIDATE_CONFIG = {
-  "environment": "production",
-  "projectRef": "gsjuduwnqnrpaxrekiwc",
-  "supabaseUrl": "https://gsjuduwnqnrpaxrekiwc.supabase.co",
-  "publishableKey": "sb_publishable_Yyu8zaFF3o_UIkm7hGzPJg_QYoz6zMg",
-  "paymentProofBucket": "ls-payment-proofs",
-  "premiumDocumentsBucket": "ls-premium",
-  "allowProduction": true
+  "environment": "test",
+  "projectRef": "efwkgksgpcwjcjbzwtia",
+  "supabaseUrl": "https://efwkgksgpcwjcjbzwtia.supabase.co",
+  "publishableKey": "sb_publishable_OJIhlfXw_tEBTt7B8GO4tA_hN7aiRdz",
+  "paymentProofBucket": "payment-proofs",
+  "premiumDocumentsBucket": "premium-documents",
+  "allowProduction": false
 };
